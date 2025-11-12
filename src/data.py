@@ -44,12 +44,40 @@ class SineWaveDataset:
             fs (int, optional): Sampling rate in Hz. Defaults to 1000.
             tmax (float, optional): Duration in seconds. Defaults to 10.0.
             seed (int, optional): Random seed for reproducibility. Defaults to None.
+
+        Raises:
+            ValueError: If fs or tmax are invalid.
+            TypeError: If arguments are not numeric types.
         """
-        self.fs = fs
-        self.tmax = tmax
+        # Validate fs
+        if not isinstance(fs, (int, float)):
+            raise TypeError(f"Sampling rate must be numeric, got {type(fs).__name__}")
+        if fs <= 0:
+            raise ValueError(f"Sampling rate must be positive, got {fs}")
+        if fs < 10:
+            raise ValueError(f"Sampling rate too low (< 10 Hz), got {fs}")
+
+        # Validate tmax
+        if not isinstance(tmax, (int, float)):
+            raise TypeError(f"Duration must be numeric, got {type(tmax).__name__}")
+        if tmax <= 0:
+            raise ValueError(f"Duration must be positive, got {tmax}")
+        if tmax > 1000:
+            raise ValueError(f"Duration too large (> 1000 s), got {tmax}")
+
+        # Validate seed if provided
+        if seed is not None and not isinstance(seed, int):
+            raise TypeError(f"Seed must be an integer, got {type(seed).__name__}")
+
+        self.fs = int(fs)
+        self.tmax = float(tmax)
         self.freqs = np.array([1.0, 3.0, 5.0, 7.0])  # Hz
         self.n_freqs = len(self.freqs)
         self.n_samples = int(fs * tmax)
+
+        if self.n_samples == 0:
+            raise ValueError(f"Number of samples is 0. Check fs={fs} and tmax={tmax}")
+
         self.t = np.linspace(0, tmax, self.n_samples, endpoint=False)
 
         if seed is not None:
@@ -97,7 +125,19 @@ class SineWaveDataset:
             X: Input features, shape (n_samples, 5)
                [S[t], C1, C2, C3, C4]
             y: Targets, shape (n_samples,)
+
+        Raises:
+            ValueError: If n_signals is invalid.
+            TypeError: If n_signals is not an integer.
         """
+        # Validate n_signals
+        if not isinstance(n_signals, int):
+            raise TypeError(f"n_signals must be an integer, got {type(n_signals).__name__}")
+        if n_signals <= 0:
+            raise ValueError(f"n_signals must be positive, got {n_signals}")
+        if n_signals > 1000000:
+            raise ValueError(f"n_signals too large (> 1M), got {n_signals}. This may cause memory issues.")
+
         X_list = []
         y_list = []
 
@@ -119,6 +159,14 @@ class SineWaveDataset:
         X = np.array(X_list, dtype=np.float32)
         y = np.array(y_list, dtype=np.float32)
 
+        # Validate output shapes
+        expected_samples = n_signals * self.n_freqs * self.n_samples
+        if X.shape[0] != expected_samples:
+            raise RuntimeError(
+                f"Dataset generation failed: expected {expected_samples} samples, "
+                f"got {X.shape[0]}"
+            )
+
         return X, y
 
 
@@ -134,8 +182,29 @@ def main():
 
     args = parser.parse_args()
 
+    # Validate arguments
+    try:
+        if args.fs <= 0:
+            raise ValueError(f"Sampling rate must be positive, got {args.fs}")
+        if args.tmax <= 0:
+            raise ValueError(f"Duration must be positive, got {args.tmax}")
+        if args.n_train <= 0:
+            raise ValueError(f"Number of training samples must be positive, got {args.n_train}")
+        if args.n_test <= 0:
+            raise ValueError(f"Number of test samples must be positive, got {args.n_test}")
+    except ValueError as e:
+        print(f"Error: Invalid argument - {e}")
+        return 1
+
     # Create output directory
-    os.makedirs(args.out, exist_ok=True)
+    try:
+        os.makedirs(args.out, exist_ok=True)
+    except PermissionError:
+        print(f"Error: Permission denied to create directory: {args.out}")
+        return 1
+    except Exception as e:
+        print(f"Error: Failed to create output directory: {e}")
+        return 1
 
     # Calculate number of signals needed
     # Each signal generates n_samples * n_freqs samples
@@ -151,43 +220,73 @@ def main():
     print(f"  Frequencies: [1, 3, 5, 7] Hz")
 
     # Generate training data
-    print(f"\nGenerating training data (seed={args.train_seed})...")
-    train_dataset = SineWaveDataset(fs=args.fs, tmax=args.tmax, seed=args.train_seed)
-    X_train, y_train = train_dataset.create_dataset(n_train_signals)
-    print(f"  Training set: {X_train.shape[0]} samples, shape {X_train.shape}")
+    try:
+        print(f"\nGenerating training data (seed={args.train_seed})...")
+        train_dataset = SineWaveDataset(fs=args.fs, tmax=args.tmax, seed=args.train_seed)
+        X_train, y_train = train_dataset.create_dataset(n_train_signals)
+        print(f"  Training set: {X_train.shape[0]} samples, shape {X_train.shape}")
+    except (ValueError, TypeError, MemoryError) as e:
+        print(f"Error: Failed to generate training data - {e}")
+        return 1
+    except Exception as e:
+        print(f"Error: Unexpected error during training data generation - {e}")
+        return 1
 
     # Generate test data
-    print(f"\nGenerating test data (seed={args.test_seed})...")
-    test_dataset = SineWaveDataset(fs=args.fs, tmax=args.tmax, seed=args.test_seed)
-    X_test, y_test = test_dataset.create_dataset(n_test_signals)
-    print(f"  Test set: {X_test.shape[0]} samples, shape {X_test.shape}")
+    try:
+        print(f"\nGenerating test data (seed={args.test_seed})...")
+        test_dataset = SineWaveDataset(fs=args.fs, tmax=args.tmax, seed=args.test_seed)
+        X_test, y_test = test_dataset.create_dataset(n_test_signals)
+        print(f"  Test set: {X_test.shape[0]} samples, shape {X_test.shape}")
+    except (ValueError, TypeError, MemoryError) as e:
+        print(f"Error: Failed to generate test data - {e}")
+        return 1
+    except Exception as e:
+        print(f"Error: Unexpected error during test data generation - {e}")
+        return 1
 
     # Save datasets
     train_file = os.path.join(args.out, 'train.npz')
     test_file = os.path.join(args.out, 'test.npz')
 
-    np.savez(train_file, X=X_train, y=y_train)
-    np.savez(test_file, X=X_test, y=y_test)
-
-    print(f"\nDatasets saved:")
-    print(f"  Train: {train_file}")
-    print(f"  Test: {test_file}")
+    try:
+        np.savez(train_file, X=X_train, y=y_train)
+        np.savez(test_file, X=X_test, y=y_test)
+        print(f"\nDatasets saved:")
+        print(f"  Train: {train_file}")
+        print(f"  Test: {test_file}")
+    except PermissionError:
+        print(f"Error: Permission denied to write files in: {args.out}")
+        return 1
+    except OSError as e:
+        print(f"Error: Failed to save dataset files (disk full?): {e}")
+        return 1
+    except Exception as e:
+        print(f"Error: Failed to save datasets - {e}")
+        return 1
 
     # Save metadata
-    metadata = {
-        'fs': args.fs,
-        'tmax': args.tmax,
-        'freqs': [1.0, 3.0, 5.0, 7.0],
-        'n_train': X_train.shape[0],
-        'n_test': X_test.shape[0],
-        'train_seed': args.train_seed,
-        'test_seed': args.test_seed
-    }
+    try:
+        metadata = {
+            'fs': args.fs,
+            'tmax': args.tmax,
+            'freqs': [1.0, 3.0, 5.0, 7.0],
+            'n_train': X_train.shape[0],
+            'n_test': X_test.shape[0],
+            'train_seed': args.train_seed,
+            'test_seed': args.test_seed
+        }
 
-    metadata_file = os.path.join(args.out, 'metadata.npz')
-    np.savez(metadata_file, **metadata)
-    print(f"  Metadata: {metadata_file}")
+        metadata_file = os.path.join(args.out, 'metadata.npz')
+        np.savez(metadata_file, **metadata)
+        print(f"  Metadata: {metadata_file}")
+    except Exception as e:
+        print(f"Warning: Failed to save metadata - {e}")
+        # Not a critical error, continue
+
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    sys.exit(main())
