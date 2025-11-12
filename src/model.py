@@ -49,8 +49,36 @@ class SineDemixerLSTM(nn.Module):
             hidden_size (int, optional): LSTM hidden state size. Defaults to 32.
             num_layers (int, optional): Number of LSTM layers. Defaults to 1.
             output_dim (int, optional): Output dimension. Defaults to 1.
+
+        Raises:
+            ValueError: If dimensions or layers are invalid.
+            TypeError: If arguments are not integers.
         """
         super(SineDemixerLSTM, self).__init__()
+
+        # Validate input_dim
+        if not isinstance(input_dim, int):
+            raise TypeError(f"input_dim must be an integer, got {type(input_dim).__name__}")
+        if input_dim <= 0:
+            raise ValueError(f"input_dim must be positive, got {input_dim}")
+
+        # Validate hidden_size
+        if not isinstance(hidden_size, int):
+            raise TypeError(f"hidden_size must be an integer, got {type(hidden_size).__name__}")
+        if hidden_size <= 0:
+            raise ValueError(f"hidden_size must be positive, got {hidden_size}")
+
+        # Validate num_layers
+        if not isinstance(num_layers, int):
+            raise TypeError(f"num_layers must be an integer, got {type(num_layers).__name__}")
+        if num_layers <= 0:
+            raise ValueError(f"num_layers must be positive, got {num_layers}")
+
+        # Validate output_dim
+        if not isinstance(output_dim, int):
+            raise TypeError(f"output_dim must be an integer, got {type(output_dim).__name__}")
+        if output_dim <= 0:
+            raise ValueError(f"output_dim must be positive, got {output_dim}")
 
         self.input_dim = input_dim
         self.hidden_size = hidden_size
@@ -80,7 +108,34 @@ class SineDemixerLSTM(nn.Module):
         Returns:
             output: Predicted sine values, shape (batch, seq_len, output_dim)
             hidden: Updated (h, c) tuple
+
+        Raises:
+            ValueError: If input shape is invalid or contains NaN/inf.
+            TypeError: If input is not a torch.Tensor.
         """
+        # Validate input type
+        if not isinstance(x, torch.Tensor):
+            raise TypeError(f"Input must be a torch.Tensor, got {type(x).__name__}")
+
+        # Validate input shape
+        if x.dim() != 3:
+            raise ValueError(
+                f"Input must be 3D (batch, seq_len, input_dim), got shape {x.shape}"
+            )
+
+        batch_size, seq_len, input_dim = x.shape
+
+        if input_dim != self.input_dim:
+            raise ValueError(
+                f"Input dimension mismatch: expected {self.input_dim}, got {input_dim}"
+            )
+
+        # Check for NaN or inf values
+        if torch.isnan(x).any():
+            raise ValueError("Input contains NaN values")
+        if torch.isinf(x).any():
+            raise ValueError("Input contains infinite values")
+
         # LSTM forward
         lstm_out, hidden = self.lstm(x, hidden)
 

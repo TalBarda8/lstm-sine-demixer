@@ -24,9 +24,13 @@ def load_data(data_dir):
         data_dir: Directory containing train.npz and test.npz
 
     Returns:
-        train_loader: DataLoader for training
-        test_loader: DataLoader for testing
+        X_train, y_train, X_test, y_test: Dataset tensors
         metadata: Dataset metadata
+
+    Raises:
+        FileNotFoundError: If dataset files don't exist.
+        RuntimeError: If dataset files are corrupted.
+        ValueError: If dataset shapes are invalid.
     """
     train_file = os.path.join(data_dir, 'train.npz')
     test_file = os.path.join(data_dir, 'test.npz')
@@ -37,14 +41,38 @@ def load_data(data_dir):
             f"Expected: {train_file}, {test_file}"
         )
 
-    # Load data
-    train_data = np.load(train_file)
-    test_data = np.load(test_file)
+    # Load data with error handling
+    try:
+        train_data = np.load(train_file)
+        test_data = np.load(test_file)
+    except Exception as e:
+        raise RuntimeError(f"Failed to load dataset files (corrupted?): {e}")
 
-    X_train = torch.from_numpy(train_data['X'])
-    y_train = torch.from_numpy(train_data['y'])
-    X_test = torch.from_numpy(test_data['X'])
-    y_test = torch.from_numpy(test_data['y'])
+    # Validate data keys
+    if 'X' not in train_data or 'y' not in train_data:
+        raise RuntimeError("Training data missing 'X' or 'y' keys")
+    if 'X' not in test_data or 'y' not in test_data:
+        raise RuntimeError("Test data missing 'X' or 'y' keys")
+
+    try:
+        X_train = torch.from_numpy(train_data['X'])
+        y_train = torch.from_numpy(train_data['y'])
+        X_test = torch.from_numpy(test_data['X'])
+        y_test = torch.from_numpy(test_data['y'])
+    except Exception as e:
+        raise RuntimeError(f"Failed to convert data to tensors: {e}")
+
+    # Validate shapes
+    if X_train.dim() != 2 or X_test.dim() != 2:
+        raise ValueError(f"Expected 2D input data, got train: {X_train.shape}, test: {X_test.shape}")
+    if y_train.dim() != 1 or y_test.dim() != 1:
+        raise ValueError(f"Expected 1D target data, got train: {y_train.shape}, test: {y_test.shape}")
+    if X_train.shape[0] != y_train.shape[0]:
+        raise ValueError(f"Train data size mismatch: X={X_train.shape[0]}, y={y_train.shape[0]}")
+    if X_test.shape[0] != y_test.shape[0]:
+        raise ValueError(f"Test data size mismatch: X={X_test.shape[0]}, y={y_test.shape[0]}")
+    if X_train.shape[0] == 0 or X_test.shape[0] == 0:
+        raise ValueError("Dataset is empty")
 
     print(f"Loaded datasets:")
     print(f"  Train: X={X_train.shape}, y={y_train.shape}")
@@ -54,9 +82,12 @@ def load_data(data_dir):
     metadata = {}
     metadata_file = os.path.join(data_dir, 'metadata.npz')
     if os.path.exists(metadata_file):
-        metadata = dict(np.load(metadata_file))
-        print(f"  Metadata: fs={metadata.get('fs')}, "
-              f"freqs={metadata.get('freqs')}")
+        try:
+            metadata = dict(np.load(metadata_file))
+            print(f"  Metadata: fs={metadata.get('fs')}, "
+                  f"freqs={metadata.get('freqs')}")
+        except Exception as e:
+            print(f"Warning: Failed to load metadata: {e}")
 
     return X_train, y_train, X_test, y_test, metadata
 
@@ -159,6 +190,22 @@ def main():
 
     args = parser.parse_args()
 
+    # Validate hyperparameters
+    if args.epochs <= 0:
+        print(f"Error: epochs must be positive, got {args.epochs}")
+        return 1
+    if args.batch_size <= 0:
+        print(f"Error: batch_size must be positive, got {args.batch_size}")
+        return 1
+    if args.hidden <= 0:
+        print(f"Error: hidden size must be positive, got {args.hidden}")
+        return 1
+    if args.lr <= 0:
+        print(f"Error: learning rate must be positive, got {args.lr}")
+        return 1
+    if args.lr > 1.0:
+        print(f"Warning: learning rate is very large: {args.lr}")
+
     # Set random seed
     set_seed(args.seed)
 
@@ -166,7 +213,11 @@ def main():
     device = get_device()
 
     # Load data
-    X_train, y_train, X_test, y_test, metadata = load_data(args.data)
+    try:
+        X_train, y_train, X_test, y_test, metadata = load_data(args.data)
+    except (FileNotFoundError, RuntimeError, ValueError) as e:
+        print(f"Error loading data: {e}")
+        return 1
 
     # Create data loaders
     train_dataset = TensorDataset(X_train, y_train)
@@ -252,6 +303,18 @@ def main():
     print(f"Best test loss: {best_test_loss:.6f}")
     print(f"Best model saved: {best_path}")
 
+    return 0
+
 
 if __name__ == '__main__':
-    main()
+    import sys
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print("\nTraining interrupted by user")
+        sys.exit(1)
+    except Exception as e:
+        print(f"\nUnexpected error: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)

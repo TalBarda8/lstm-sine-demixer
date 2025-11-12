@@ -27,21 +27,44 @@ def load_data(data_dir, split='test'):
         X: Input features
         y: Target values
         metadata: Dataset metadata
+
+    Raises:
+        FileNotFoundError: If dataset file doesn't exist.
+        ValueError: If split is invalid or data is corrupted.
     """
+    if split not in ['train', 'test']:
+        raise ValueError(f"split must be 'train' or 'test', got '{split}'")
+
     data_file = os.path.join(data_dir, f'{split}.npz')
 
     if not os.path.exists(data_file):
         raise FileNotFoundError(f"Dataset file not found: {data_file}")
 
-    data = np.load(data_file)
-    X = torch.from_numpy(data['X'])
-    y = torch.from_numpy(data['y'])
+    try:
+        data = np.load(data_file)
+    except Exception as e:
+        raise RuntimeError(f"Failed to load dataset file (corrupted?): {e}")
+
+    if 'X' not in data or 'y' not in data:
+        raise RuntimeError(f"Dataset file missing 'X' or 'y' keys")
+
+    try:
+        X = torch.from_numpy(data['X'])
+        y = torch.from_numpy(data['y'])
+    except Exception as e:
+        raise RuntimeError(f"Failed to convert data to tensors: {e}")
+
+    if X.shape[0] == 0:
+        raise ValueError("Dataset is empty")
 
     # Load metadata
     metadata = {}
     metadata_file = os.path.join(data_dir, 'metadata.npz')
     if os.path.exists(metadata_file):
-        metadata = dict(np.load(metadata_file))
+        try:
+            metadata = dict(np.load(metadata_file))
+        except Exception as e:
+            print(f"Warning: Failed to load metadata: {e}")
 
     return X, y, metadata
 
@@ -205,15 +228,34 @@ def main():
 
     args = parser.parse_args()
 
+    # Validate arguments
+    if args.hidden <= 0:
+        print(f"Error: hidden size must be positive, got {args.hidden}")
+        return 1
+    if args.n_plot_samples <= 0:
+        print(f"Error: n_plot_samples must be positive, got {args.n_plot_samples}")
+        return 1
+
     # Create output directory
-    os.makedirs(args.plots_dir, exist_ok=True)
+    try:
+        os.makedirs(args.plots_dir, exist_ok=True)
+    except PermissionError:
+        print(f"Error: Permission denied to create directory: {args.plots_dir}")
+        return 1
+    except Exception as e:
+        print(f"Error: Failed to create plots directory: {e}")
+        return 1
 
     # Get device
     device = get_device()
 
     # Load data
-    print(f"Loading {args.split} dataset...")
-    X, y, metadata = load_data(args.data, split=args.split)
+    try:
+        print(f"Loading {args.split} dataset...")
+        X, y, metadata = load_data(args.data, split=args.split)
+    except (FileNotFoundError, RuntimeError, ValueError) as e:
+        print(f"Error loading data: {e}")
+        return 1
 
     print(f"Dataset: X={X.shape}, y={y.shape}")
 
@@ -235,8 +277,12 @@ def main():
     model = model.to(device)
 
     # Load checkpoint
-    print(f"\nLoading checkpoint: {args.ckpt}")
-    load_checkpoint(model, optimizer=None, path=args.ckpt)
+    try:
+        print(f"\nLoading checkpoint: {args.ckpt}")
+        load_checkpoint(model, optimizer=None, path=args.ckpt)
+    except (FileNotFoundError, RuntimeError) as e:
+        print(f"Error loading checkpoint: {e}")
+        return 1
 
     # Generate predictions
     print(f"\nGenerating predictions...")
@@ -278,6 +324,18 @@ def main():
     print(f"\nEvaluation completed!")
     print(f"Plots saved to: {args.plots_dir}")
 
+    return 0
+
 
 if __name__ == '__main__':
-    main()
+    import sys
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print("\nEvaluation interrupted by user")
+        sys.exit(1)
+    except Exception as e:
+        print(f"\nUnexpected error: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
