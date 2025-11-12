@@ -137,7 +137,11 @@ def extract_frequency_data(X, y, freq_idx, n_samples):
 
 def plot_single_frequency(predictions, targets, S_values, freq, fs, save_path):
     """
-    Plot comparison for a single frequency.
+    Plot detailed comparison for a single frequency.
+
+    Creates a two-panel figure showing:
+    1. Model predictions vs ground truth with error metrics
+    2. Input mixed signal
 
     Args:
         predictions: Model predictions
@@ -150,33 +154,67 @@ def plot_single_frequency(predictions, targets, S_values, freq, fs, save_path):
     n_samples = len(predictions)
     t = np.arange(n_samples) / fs
 
-    fig, axes = plt.subplots(2, 1, figsize=(12, 8))
+    # Compute metrics
+    mse = compute_mse(predictions, targets)
+    mae = np.mean(np.abs(predictions - targets))
+    max_error = np.max(np.abs(predictions - targets))
 
-    # Plot 1: Predictions vs Targets
-    axes[0].plot(t, targets, 'b-', label='Ground Truth', linewidth=2, alpha=0.7)
-    axes[0].plot(t, predictions, 'r--', label='LSTM Prediction', linewidth=1.5)
-    axes[0].set_xlabel('Time (s)')
-    axes[0].set_ylabel('Amplitude')
-    axes[0].set_title(f'LSTM Demixer Output vs Ground Truth (f = {freq} Hz)')
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
+    fig, axes = plt.subplots(2, 1, figsize=(14, 10))
 
-    # Plot 2: Mixed signal (input)
-    axes[1].plot(t, S_values, 'g-', linewidth=1, alpha=0.6)
-    axes[1].set_xlabel('Time (s)')
-    axes[1].set_ylabel('Amplitude')
-    axes[1].set_title(f'Input Mixed Signal S(t)')
-    axes[1].grid(True, alpha=0.3)
+    # Plot 1: Predictions vs Targets with enhanced styling
+    axes[0].plot(t, targets, 'b-', label='Ground Truth (Clean Sine Wave)',
+                linewidth=2.5, alpha=0.8)
+    axes[0].plot(t, predictions, 'r--', label='LSTM Prediction',
+                linewidth=2, alpha=0.9)
+
+    # Add error shading
+    axes[0].fill_between(t, predictions, targets, alpha=0.2, color='orange',
+                        label='Prediction Error')
+
+    axes[0].set_xlabel('Time (seconds)', fontsize=12, fontweight='bold')
+    axes[0].set_ylabel('Amplitude', fontsize=12, fontweight='bold')
+    axes[0].set_title(f'LSTM Sine Wave Demixer: Detailed Results for {freq} Hz',
+                     fontsize=14, fontweight='bold', pad=15)
+    axes[0].legend(loc='upper right', fontsize=10, framealpha=0.9)
+    axes[0].grid(True, alpha=0.3, linestyle='--')
+
+    # Add metrics textbox
+    metrics_text = f'MSE: {mse:.6f}\nMAE: {mae:.6f}\nMax Error: {max_error:.6f}'
+    axes[0].text(0.02, 0.98, metrics_text,
+                transform=axes[0].transAxes,
+                fontsize=10,
+                verticalalignment='top',
+                bbox=dict(boxstyle='round,pad=0.5', facecolor='lightblue',
+                         alpha=0.8, edgecolor='navy'))
+
+    # Plot 2: Mixed signal (input) with enhanced styling
+    axes[1].plot(t, S_values, color='darkgreen', linewidth=1.5, alpha=0.7,
+                label='Mixed Signal (4 frequencies combined)')
+    axes[1].axhline(y=0, color='k', linestyle='-', linewidth=0.5, alpha=0.3)
+
+    axes[1].set_xlabel('Time (seconds)', fontsize=12, fontweight='bold')
+    axes[1].set_ylabel('Amplitude', fontsize=12, fontweight='bold')
+    axes[1].set_title('Input Mixed Signal S(t) - Contains 1Hz, 3Hz, 5Hz, 7Hz Components',
+                     fontsize=12, fontweight='bold', pad=10)
+    axes[1].legend(loc='upper right', fontsize=10, framealpha=0.9)
+    axes[1].grid(True, alpha=0.3, linestyle='--')
+
+    # Add overall title
+    fig.suptitle(f'Frequency-Specific Demixing Analysis: {freq} Hz Target',
+                fontsize=16, fontweight='bold', y=0.995)
 
     plt.tight_layout()
-    plt.savefig(save_path, dpi=150, bbox_inches='tight')
-    print(f"Plot saved: {save_path}")
+    plt.savefig(save_path, dpi=200, bbox_inches='tight')
+    print(f"✓ Detailed plot saved: {save_path}")
     plt.close()
 
 
 def plot_all_frequencies(all_predictions, all_targets, freqs, fs, save_path):
     """
-    Plot comparison for all frequencies in a grid.
+    Plot comparison grid for all frequencies.
+
+    Creates a 2x2 grid showing model performance across all target frequencies
+    with individual MSE metrics for each.
 
     Args:
         all_predictions: List of predictions for each frequency
@@ -185,8 +223,13 @@ def plot_all_frequencies(all_predictions, all_targets, freqs, fs, save_path):
         fs: Sampling rate
         save_path: Path to save plot
     """
-    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    fig, axes = plt.subplots(2, 2, figsize=(16, 12))
     axes = axes.flatten()
+
+    # Color scheme for each frequency
+    colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728']  # Blue, Orange, Green, Red
+
+    overall_mse = []
 
     for i, freq in enumerate(freqs):
         predictions = all_predictions[i]
@@ -195,25 +238,52 @@ def plot_all_frequencies(all_predictions, all_targets, freqs, fs, save_path):
         n_samples = len(predictions)
         t = np.arange(n_samples) / fs
 
-        axes[i].plot(t, targets, 'b-', label='Ground Truth', linewidth=2, alpha=0.7)
-        axes[i].plot(t, predictions, 'r--', label='Prediction', linewidth=1.5)
-        axes[i].set_xlabel('Time (s)')
-        axes[i].set_ylabel('Amplitude')
-        axes[i].set_title(f'Frequency: {freq} Hz')
-        axes[i].legend()
-        axes[i].grid(True, alpha=0.3)
+        # Plot with distinct colors for each frequency
+        axes[i].plot(t, targets, color=colors[i], linestyle='-',
+                    label='Ground Truth', linewidth=2.5, alpha=0.8)
+        axes[i].plot(t, predictions, 'k--', label='LSTM Prediction',
+                    linewidth=2, alpha=0.7)
 
-        # Compute MSE for this frequency
+        # Add zero line for reference
+        axes[i].axhline(y=0, color='gray', linestyle='-', linewidth=0.5, alpha=0.4)
+
+        axes[i].set_xlabel('Time (seconds)', fontsize=11, fontweight='bold')
+        axes[i].set_ylabel('Amplitude', fontsize=11, fontweight='bold')
+        axes[i].set_title(f'Target Frequency: {freq} Hz',
+                         fontsize=13, fontweight='bold', pad=10)
+        axes[i].legend(loc='upper right', fontsize=9, framealpha=0.9)
+        axes[i].grid(True, alpha=0.3, linestyle='--', linewidth=0.5)
+
+        # Compute metrics for this frequency
         mse = compute_mse(predictions, targets)
-        axes[i].text(0.02, 0.98, f'MSE: {mse:.6f}',
-                    transform=axes[i].transAxes,
-                    verticalalignment='top',
-                    bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
+        mae = np.mean(np.abs(predictions - targets))
+        overall_mse.append(mse)
 
-    plt.suptitle('LSTM Sine Demixer: All Frequencies', fontsize=14, y=1.00)
+        # Enhanced metrics display
+        metrics_text = f'MSE: {mse:.6f}\nMAE: {mae:.6f}'
+        axes[i].text(0.02, 0.98, metrics_text,
+                    transform=axes[i].transAxes,
+                    fontsize=10,
+                    verticalalignment='top',
+                    bbox=dict(boxstyle='round,pad=0.5',
+                             facecolor='lightyellow',
+                             alpha=0.9,
+                             edgecolor=colors[i],
+                             linewidth=2))
+
+    # Calculate and display overall statistics
+    avg_mse = np.mean(overall_mse)
+    std_mse = np.std(overall_mse)
+
+    # Add comprehensive title with overall metrics
+    title = f'LSTM Sine Wave Demixer: Multi-Frequency Performance Overview\n'
+    title += f'Average MSE: {avg_mse:.6f} ± {std_mse:.6f} | All frequencies: {freqs} Hz'
+    plt.suptitle(title, fontsize=15, fontweight='bold', y=0.995)
+
     plt.tight_layout()
-    plt.savefig(save_path, dpi=150, bbox_inches='tight')
-    print(f"Plot saved: {save_path}")
+    plt.savefig(save_path, dpi=200, bbox_inches='tight')
+    print(f"✓ Grid plot saved: {save_path}")
+    print(f"  Average MSE across all frequencies: {avg_mse:.6f}")
     plt.close()
 
 
@@ -285,15 +355,25 @@ def main():
         return 1
 
     # Generate predictions
-    print(f"\nGenerating predictions...")
+    print(f"\n{'='*70}")
+    print(f"GENERATING PREDICTIONS")
+    print(f"{'='*70}")
     predictions = predict(model, X, device)
+    print(f"✓ Generated {len(predictions)} predictions")
 
     # Compute overall MSE
     overall_mse = compute_mse(predictions, y.numpy())
-    print(f"\nOverall MSE on {args.split} set: {overall_mse:.6f}")
+    print(f"\n{'='*70}")
+    print(f"OVERALL PERFORMANCE METRICS")
+    print(f"{'='*70}")
+    print(f"Dataset: {args.split}")
+    print(f"Overall MSE: {overall_mse:.6f}")
+    print(f"Overall RMSE: {np.sqrt(overall_mse):.6f}")
 
     # Extract and plot data for each frequency
-    print(f"\nGenerating plots...")
+    print(f"\n{'='*70}")
+    print(f"FREQUENCY-SPECIFIC ANALYSIS")
+    print(f"{'='*70}")
 
     all_predictions = []
     all_targets = []
@@ -305,24 +385,34 @@ def main():
 
         pred_vals = predictions[indices]
 
-        # Compute MSE for this frequency
+        # Compute metrics for this frequency
         freq_mse = compute_mse(pred_vals, target_vals)
-        print(f"  Frequency {freq} Hz: MSE = {freq_mse:.6f}")
+        freq_mae = np.mean(np.abs(pred_vals - target_vals))
+
+        print(f"  {freq} Hz → MSE: {freq_mse:.6f}, MAE: {freq_mae:.6f}")
 
         all_predictions.append(pred_vals)
         all_targets.append(target_vals)
 
-        # Plot individual frequency (e.g., f2 = 3 Hz)
+        # Plot individual frequency (f2 = 3 Hz for detailed analysis)
         if freq == 3.0:
             plot_path = os.path.join(args.plots_dir, 'f2_compare.png')
+            print(f"\n  Creating detailed plot for {freq} Hz...")
             plot_single_frequency(pred_vals, target_vals, S_vals, freq, fs, plot_path)
 
     # Plot all frequencies in grid
+    print(f"\n  Creating multi-frequency comparison grid...")
     all_freq_path = os.path.join(args.plots_dir, 'all_freqs_overlay.png')
     plot_all_frequencies(all_predictions, all_targets, freqs, fs, all_freq_path)
 
-    print(f"\nEvaluation completed!")
-    print(f"Plots saved to: {args.plots_dir}")
+    print(f"\n{'='*70}")
+    print(f"EVALUATION COMPLETED SUCCESSFULLY")
+    print(f"{'='*70}")
+    print(f"Output directory: {args.plots_dir}")
+    print(f"Generated plots:")
+    print(f"  • f2_compare.png - Detailed analysis for 3 Hz")
+    print(f"  • all_freqs_overlay.png - Multi-frequency overview")
+    print(f"{'='*70}\n")
 
     return 0
 
