@@ -1,22 +1,36 @@
 """
 Utility functions for LSTM sine wave demixer.
 
-Includes seed setting, logging, and checkpoint management.
+This module provides helper functions and classes for reproducibility, model
+checkpointing, metrics computation, and device management.
+
+Functions:
+    set_seed: Set random seeds for reproducibility across all libraries.
+    save_checkpoint: Save model and optimizer state to disk.
+    load_checkpoint: Load model and optimizer state from disk.
+    compute_mse: Compute Mean Squared Error between predictions and targets.
+    get_device: Get the best available computing device (CUDA or CPU).
+
+Classes:
+    AverageMeter: Utility class for computing and storing running averages.
 """
 
 import os
 import random
+
 import numpy as np
 import torch
-from pathlib import Path
 
 
 def set_seed(seed):
     """
-    Set random seed for reproducibility.
+    Set random seed for reproducibility across all libraries.
+
+    Sets seeds for Python's random module, NumPy, and PyTorch (both CPU and
+    CUDA). Also configures PyTorch to use deterministic algorithms.
 
     Args:
-        seed: Random seed value
+        seed (int): Random seed value.
     """
     random.seed(seed)
     np.random.seed(seed)
@@ -30,16 +44,19 @@ def set_seed(seed):
 
 def save_checkpoint(model, optimizer, epoch, loss, path):
     """
-    Save model checkpoint.
+    Save model checkpoint to disk.
+
+    Creates parent directories if they don't exist. Saves model state dict,
+    optimizer state dict, epoch number, and loss value.
 
     Args:
-        model: PyTorch model
-        optimizer: PyTorch optimizer
-        epoch: Current epoch number
-        loss: Current loss value
-        path: Path to save checkpoint
+        model (nn.Module): PyTorch model to save.
+        optimizer (torch.optim.Optimizer): PyTorch optimizer to save.
+        epoch (int): Current epoch number.
+        loss (float): Current loss value.
+        path (str): File path to save checkpoint.
     """
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
 
     checkpoint = {
         'epoch': epoch,
@@ -83,18 +100,46 @@ def load_checkpoint(model, optimizer, path):
 
 
 class AverageMeter:
-    """Computes and stores the average and current value."""
+    """
+    Computes and stores the average and current value.
+
+    This utility class is useful for tracking running averages of metrics
+    during training (e.g., loss, accuracy). It maintains the current value,
+    sum, count, and computed average.
+
+    Attributes:
+        val (float): Most recent value.
+        avg (float): Running average of all values.
+        sum (float): Sum of all values.
+        count (int): Count of values added.
+
+    Example:
+        >>> meter = AverageMeter()
+        >>> meter.update(0.5)
+        >>> meter.update(0.3)
+        >>> print(meter.avg)  # Output: 0.4
+    """
 
     def __init__(self):
+        """Initialize the average meter."""
         self.reset()
 
     def reset(self):
+        """Reset all statistics to zero."""
         self.val = 0
         self.avg = 0
         self.sum = 0
         self.count = 0
 
     def update(self, val, n=1):
+        """
+        Update the meter with a new value.
+
+        Args:
+            val (float): New value to add.
+            n (int, optional): Number of instances this value represents.
+                Defaults to 1.
+        """
         self.val = val
         self.sum += val * n
         self.count += n
