@@ -23,6 +23,14 @@ wheels/
 .installed.cfg
 *.egg
 
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+*.secret
+secrets/
+.secrets/
+
 # PyTorch
 *.pt
 *.pth
