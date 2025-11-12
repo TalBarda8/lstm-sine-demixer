@@ -54,3 +54,8 @@ Thumbs.db
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Testing and coverage
+.coverage
+.pytest_cache/
+htmlcov/
