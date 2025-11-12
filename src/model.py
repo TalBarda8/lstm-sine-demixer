@@ -110,6 +110,17 @@ class SineDemixerLSTM(nn.Module):
 
         return (h0, c0)
 
+    def reset_hidden(self):
+        """
+        Placeholder method for resetting hidden state.
+
+        Note: This model doesn't maintain persistent hidden state internally.
+        Hidden states are managed externally and reset by passing hidden=None
+        to forward(). This method exists for API compatibility but performs
+        no operation.
+        """
+        pass
+
 
 def create_model(input_dim=5, hidden_size=32, num_layers=1, output_dim=1):
     """
