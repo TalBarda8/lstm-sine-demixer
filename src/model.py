@@ -1,10 +1,21 @@
 """
 LSTM model for sine wave demixer.
 
+This module implements the LSTM-based neural network architecture for extracting
+individual sine wave components from mixed signals. The model uses a single-layer
+LSTM followed by a linear output layer.
+
 Architecture:
-  Input: [Batch, SequenceLength=1, InputDim=5]
-  LSTM: 1 layer, hidden size = 32
-  Output: Linear layer → 1 value
+    Input: [Batch, SequenceLength=1, InputDim=5]
+    LSTM: 1 layer, hidden_size=32
+    Linear: hidden_size → 1
+    Output: Predicted sine value (scalar)
+
+Classes:
+    SineDemixerLSTM: LSTM-based sine wave demixer model.
+
+Functions:
+    create_model: Factory function for model instantiation.
 """
 
 import torch
@@ -16,16 +27,28 @@ class SineDemixerLSTM(nn.Module):
     LSTM-based sine wave demixer.
 
     Given mixed signal S[t] and one-hot vector C indicating target frequency,
-    outputs the clean sine wave for that frequency.
+    outputs the clean sine wave for that frequency. The model processes each
+    time step independently (sequence length = 1) to prevent temporal leakage.
+
+    Attributes:
+        input_dim (int): Input feature dimension (S[t] + 4 one-hot components).
+        hidden_size (int): LSTM hidden state size.
+        num_layers (int): Number of LSTM layers.
+        output_dim (int): Output dimension (predicted sine value).
+        lstm (nn.LSTM): LSTM layer.
+        fc (nn.Linear): Fully connected output layer.
     """
 
     def __init__(self, input_dim=5, hidden_size=32, num_layers=1, output_dim=1):
         """
+        Initialize the LSTM sine demixer model.
+
         Args:
-            input_dim: Input feature dimension (default: 5 = S[t] + 4 one-hot)
-            hidden_size: LSTM hidden state size
-            num_layers: Number of LSTM layers
-            output_dim: Output dimension (default: 1)
+            input_dim (int, optional): Input feature dimension. Defaults to 5
+                (S[t] + 4 one-hot components).
+            hidden_size (int, optional): LSTM hidden state size. Defaults to 32.
+            num_layers (int, optional): Number of LSTM layers. Defaults to 1.
+            output_dim (int, optional): Output dimension. Defaults to 1.
         """
         super(SineDemixerLSTM, self).__init__()
 
@@ -70,24 +93,22 @@ class SineDemixerLSTM(nn.Module):
         """
         Initialize hidden and cell states to zero.
 
+        Note: This method is provided for completeness but is typically not
+        used in practice. Instead, pass hidden=None to forward() to let
+        PyTorch automatically initialize states to zero.
+
         Args:
-            batch_size: Batch size
-            device: torch.device
+            batch_size (int): Batch size.
+            device (torch.device): Device for tensor allocation.
 
         Returns:
-            hidden: (h0, c0) tuple of zeros
+            tuple: (h0, c0) tuple of zero-initialized hidden and cell states,
+                each with shape (num_layers, batch_size, hidden_size).
         """
         h0 = torch.zeros(self.num_layers, batch_size, self.hidden_size).to(device)
         c0 = torch.zeros(self.num_layers, batch_size, self.hidden_size).to(device)
 
         return (h0, c0)
-
-    def reset_hidden(self):
-        """
-        Placeholder for resetting hidden state.
-        In practice, call init_hidden() between samples to reset.
-        """
-        pass
 
 
 def create_model(input_dim=5, hidden_size=32, num_layers=1, output_dim=1):
