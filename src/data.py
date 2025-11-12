@@ -1,25 +1,49 @@
 """
 Dataset generation for LSTM sine wave demixer.
 
-Generates mixed signals from 4 sine waves with noise and creates
-training/test datasets with ground truth targets.
+This module provides functionality to generate synthetic mixed sine wave signals
+with controlled amplitude and phase noise. It creates training and test datasets
+with ground truth targets for evaluating the LSTM model's ability to extract
+individual frequency components from mixed signals.
+
+Classes:
+    SineWaveDataset: Generator for mixed sine wave signals with noise.
+
+Functions:
+    main: CLI entry point for dataset generation.
 """
 
-import numpy as np
 import argparse
 import os
-from pathlib import Path
+
+import numpy as np
 
 
 class SineWaveDataset:
-    """Generate mixed sine wave signals with noise."""
+    """
+    Generate mixed sine wave signals with noise.
+
+    This class generates synthetic mixed signals composed of 4 sine waves
+    with random amplitude and phase variations. Each mixed signal is created
+    by averaging four sinusoidal components with frequencies [1, 3, 5, 7] Hz.
+
+    Attributes:
+        fs (int): Sampling rate in Hz.
+        tmax (float): Duration of signal in seconds.
+        freqs (np.ndarray): Array of base frequencies [1.0, 3.0, 5.0, 7.0] Hz.
+        n_freqs (int): Number of frequency components (4).
+        n_samples (int): Number of time samples per signal.
+        t (np.ndarray): Time array for signal generation.
+    """
 
     def __init__(self, fs=1000, tmax=10.0, seed=None):
         """
+        Initialize the sine wave dataset generator.
+
         Args:
-            fs: Sampling rate in Hz
-            tmax: Duration in seconds
-            seed: Random seed for reproducibility
+            fs (int, optional): Sampling rate in Hz. Defaults to 1000.
+            tmax (float, optional): Duration in seconds. Defaults to 10.0.
+            seed (int, optional): Random seed for reproducibility. Defaults to None.
         """
         self.fs = fs
         self.tmax = tmax
