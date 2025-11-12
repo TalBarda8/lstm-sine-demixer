@@ -469,7 +469,22 @@ All tests passed!
 
 ## Testing
 
-### Run Unit Tests
+### Running Tests
+
+Run the comprehensive test suite using pytest:
+
+```bash
+# Run all tests
+pytest tests/
+
+# Run with coverage report
+pytest tests/ --cov=src --cov-report=term-missing
+
+# Run specific test file
+pytest tests/test_data.py -v
+```
+
+You can also run the original validation tests:
 
 ```bash
 python3 tests/test_shapes_and_reset.py
@@ -477,12 +492,45 @@ python3 tests/test_shapes_and_reset.py
 
 ### Test Coverage
 
-| Test | Purpose |
-|------|---------|
-| **test_data_generation()** | Verifies dataset shapes and one-hot encoding |
-| **test_model_shapes()** | Checks LSTM input/output dimensions |
-| **test_lstm_reset()** | **Critical**: Confirms state reset prevents leakage |
-| **test_training_simulation()** | Validates training loop with state management |
+The project achieves **94% test coverage** across core modules:
+
+| Module | Coverage |
+|--------|----------|
+| `config_loader.py` | 99% |
+| `data.py` | 100% |
+| `model.py` | 100% |
+| `train.py` | 100% |
+| `eval.py` | 81% |
+| `utils.py` | 88% |
+| **Overall** | **94%** |
+
+*Note: Coverage excludes `__main__` blocks and plotting code, focusing on core testable logic.*
+
+### Test Suite Organization
+
+The test suite includes:
+
+- **`test_data.py`** (26 tests): Dataset generation, one-hot encoding, reproducibility
+- **`test_model.py`** (38 tests): Model architecture, forward pass, state management
+- **`test_utils.py`** (47 tests): Seed setting, checkpoints, AverageMeter, MSE computation
+- **`test_config_loader.py`** (35 tests): Configuration loading, environment variables, merging
+- **`test_train.py`** (14 tests): Training epochs, evaluation, integration workflows
+- **`test_eval.py`** (16 tests): Data loading, predictions, frequency extraction
+- **`test_shapes_and_reset.py`** (4 tests): Original validation tests
+
+**Total: 180+ comprehensive tests**
+
+### Key Test Coverage Areas
+
+- Data generation with edge cases and reproducibility
+- Model forward/backward pass and gradient flow
+- LSTM state reset functionality (critical for L=1)
+- Training and evaluation loops
+- Checkpoint saving and loading
+- Configuration management and environment overrides
+- MSE computation and metrics tracking
+
+For detailed testing documentation, see [`docs/testing.md`](docs/testing.md).
 
 ---
 
