@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
+*.pyc
 *$py.class
 *.so
 .Python
@@ -27,9 +28,19 @@ wheels/
 .env
 .env.local
 .env.*.local
+*.env
 *.secret
+secrets.*
 secrets/
 .secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.*
+*credentials*
+config.local.*
+api_keys.*
 
 # PyTorch
 *.pt
@@ -59,3 +70,9 @@ Thumbs.db
 .coverage
 .pytest_cache/
 htmlcov/
+
+# Security scan outputs
+security_report.txt
+security_report.json
+.bandit
+logs/

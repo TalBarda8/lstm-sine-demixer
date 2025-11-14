@@ -248,21 +248,65 @@ Notes:
 
     args = parser.parse_args()
 
-    # Validate hyperparameters
-    if args.epochs <= 0:
-        print(f"Error: epochs must be positive, got {args.epochs}")
+    # Validate hyperparameters (Security: Input validation)
+    try:
+        # Validate epochs
+        if args.epochs <= 0:
+            raise ValueError(f"epochs must be positive, got {args.epochs}")
+        if args.epochs > 10000:
+            raise ValueError(f"epochs too large (max 10000), got {args.epochs}")
+
+        # Validate batch size
+        if args.batch_size <= 0:
+            raise ValueError(f"batch_size must be positive, got {args.batch_size}")
+        if args.batch_size > 100000:
+            raise ValueError(f"batch_size too large (max 100000), got {args.batch_size}")
+
+        # Validate hidden size
+        if args.hidden <= 0:
+            raise ValueError(f"hidden size must be positive, got {args.hidden}")
+        if args.hidden > 10000:
+            raise ValueError(f"hidden size too large (max 10000), got {args.hidden}")
+
+        # Validate learning rate
+        if args.lr <= 0:
+            raise ValueError(f"learning rate must be positive, got {args.lr}")
+        if args.lr > 1.0:
+            print(f"Warning: learning rate is very large: {args.lr}")
+
+        # Validate weight decay
+        if args.weight_decay < 0:
+            raise ValueError(f"weight_decay must be non-negative, got {args.weight_decay}")
+        if args.weight_decay > 1.0:
+            raise ValueError(f"weight_decay too large (max 1.0), got {args.weight_decay}")
+
+        # Validate seed
+        if args.seed < 0:
+            raise ValueError(f"seed must be non-negative, got {args.seed}")
+
+        # Validate num_workers
+        if args.num_workers < 0:
+            raise ValueError(f"num_workers must be non-negative, got {args.num_workers}")
+        if args.num_workers > 32:
+            raise ValueError(f"num_workers too large (max 32), got {args.num_workers}")
+
+        # Security: Validate paths (prevent path traversal)
+        if '..' in args.data or '..' in args.save_dir:
+            print(f"Warning: Paths contain '..' which may be a security risk")
+            print(f"  Data path: {os.path.abspath(args.data)}")
+            print(f"  Save path: {os.path.abspath(args.save_dir)}")
+
+        # Validate use-gpu argument
+        valid_gpu_options = ['auto', 'cuda', 'mps', 'cpu', 'yes', 'no']
+        if args.use_gpu.lower() not in valid_gpu_options:
+            raise ValueError(
+                f"Invalid --use-gpu option: '{args.use_gpu}'. "
+                f"Valid options: {', '.join(valid_gpu_options)}"
+            )
+
+    except ValueError as e:
+        print(f"Error: Invalid argument - {e}")
         return 1
-    if args.batch_size <= 0:
-        print(f"Error: batch_size must be positive, got {args.batch_size}")
-        return 1
-    if args.hidden <= 0:
-        print(f"Error: hidden size must be positive, got {args.hidden}")
-        return 1
-    if args.lr <= 0:
-        print(f"Error: learning rate must be positive, got {args.lr}")
-        return 1
-    if args.lr > 1.0:
-        print(f"Warning: learning rate is very large: {args.lr}")
 
     # Print header
     print(f"\n{'='*70}")
