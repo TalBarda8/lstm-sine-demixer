@@ -13,7 +13,7 @@ import torch.optim as optim
 from torch.utils.data import TensorDataset, DataLoader
 
 from model import create_model
-from utils import set_seed, save_checkpoint, AverageMeter, get_device
+from utils import set_seed, save_checkpoint, AverageMeter, get_device, PerformanceProfiler
 
 
 def load_data(data_dir):
@@ -241,6 +241,11 @@ Notes:
         '--num-workers', type=int, default=0,
         help='Number of DataLoader worker processes (default: 0). Use 2-4 for faster data loading.')
 
+    parser.add_argument(
+        '--use-gpu', type=str, default='auto',
+        help='GPU usage mode (default: auto). Options: auto (auto-detect best device), '
+             'cuda (force CUDA), mps (force Apple Silicon), cpu (force CPU), yes (same as auto), no (force CPU).')
+
     args = parser.parse_args()
 
     # Validate hyperparameters
@@ -269,7 +274,10 @@ Notes:
     print(f"\n🎲 Random seed set to: {args.seed}")
 
     # Get device
-    device = get_device()
+    device = get_device(args.use_gpu)
+
+    # Initialize performance profiler
+    profiler = PerformanceProfiler(device)
 
     # Load data
     print(f"\n{'─'*70}")
@@ -354,11 +362,17 @@ Notes:
     os.makedirs(args.save_dir, exist_ok=True)
 
     for epoch in range(1, args.epochs + 1):
+        # Start profiling epoch
+        profiler.start_epoch()
+
         # Train
         train_loss = train_epoch(model, train_loader, criterion, optimizer, device)
 
         # Evaluate
         test_loss = evaluate(model, test_loader, criterion, device)
+
+        # End profiling epoch
+        profiler.end_epoch(epoch, train_loss, test_loss)
 
         # Update scheduler
         scheduler.step(test_loss)
@@ -398,7 +412,13 @@ Notes:
     print(f"\n💾 Saved Checkpoints:")
     print(f"   Best model:  {best_path}")
     print(f"   Latest:      {latest_path}")
-    print(f"\n💡 Next steps:")
+
+    # Finalize and save performance metrics
+    profiler.finalize(len(X_train))
+    profiler.save_report('logs/performance.json')
+    profiler.print_summary()
+
+    print(f"💡 Next steps:")
     print(f"   1. Evaluate:  python src/eval.py --data {args.data} --ckpt {best_path}")
     print(f"   2. View help: python src/eval.py --help")
     print(f"{'='*70}\n")

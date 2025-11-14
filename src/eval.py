@@ -343,6 +343,11 @@ Notes:
         '--n-plot-samples', type=int, default=2000,
         help='Number of time samples to plot per frequency (default: 2000). More = detailed but slower.')
 
+    parser.add_argument(
+        '--use-gpu', type=str, default='auto',
+        help='GPU usage mode (default: auto). Options: auto (auto-detect best device), '
+             'cuda (force CUDA), mps (force Apple Silicon), cpu (force CPU), yes (same as auto), no (force CPU).')
+
     args = parser.parse_args()
 
     # Validate arguments
@@ -369,7 +374,7 @@ Notes:
     print(f"{'='*70}")
 
     # Get device
-    device = get_device()
+    device = get_device(args.use_gpu)
 
     # Load data
     print(f"\n{'─'*70}")
