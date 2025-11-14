@@ -350,12 +350,45 @@ Notes:
 
     args = parser.parse_args()
 
-    # Validate arguments
-    if args.hidden <= 0:
-        print(f"Error: hidden size must be positive, got {args.hidden}")
-        return 1
-    if args.n_plot_samples <= 0:
-        print(f"Error: n_plot_samples must be positive, got {args.n_plot_samples}")
+    # Validate arguments (Security: Input validation)
+    try:
+        # Validate hidden size
+        if args.hidden <= 0:
+            raise ValueError(f"hidden size must be positive, got {args.hidden}")
+        if args.hidden > 10000:
+            raise ValueError(f"hidden size too large (max 10000), got {args.hidden}")
+
+        # Validate n_plot_samples
+        if args.n_plot_samples <= 0:
+            raise ValueError(f"n_plot_samples must be positive, got {args.n_plot_samples}")
+        if args.n_plot_samples > 1000000:
+            raise ValueError(f"n_plot_samples too large (max 1M), got {args.n_plot_samples}")
+
+        # Validate split
+        if args.split not in ['train', 'test']:
+            raise ValueError(f"split must be 'train' or 'test', got '{args.split}'")
+
+        # Security: Validate paths (prevent path traversal)
+        if '..' in args.data or '..' in args.plots_dir or '..' in args.ckpt:
+            print(f"Warning: Paths contain '..' which may be a security risk")
+            print(f"  Data path: {os.path.abspath(args.data)}")
+            print(f"  Plots path: {os.path.abspath(args.plots_dir)}")
+            print(f"  Checkpoint path: {os.path.abspath(args.ckpt)}")
+
+        # Validate checkpoint path exists
+        if not os.path.exists(args.ckpt):
+            raise ValueError(f"Checkpoint file not found: {args.ckpt}")
+
+        # Validate use-gpu argument
+        valid_gpu_options = ['auto', 'cuda', 'mps', 'cpu', 'yes', 'no']
+        if args.use_gpu.lower() not in valid_gpu_options:
+            raise ValueError(
+                f"Invalid --use-gpu option: '{args.use_gpu}'. "
+                f"Valid options: {', '.join(valid_gpu_options)}"
+            )
+
+    except ValueError as e:
+        print(f"Error: Invalid argument - {e}")
         return 1
 
     # Create output directory

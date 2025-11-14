@@ -224,16 +224,44 @@ Notes:
 
     args = parser.parse_args()
 
-    # Validate arguments
+    # Validate arguments (Security: Input validation)
     try:
+        # Validate sampling rate
         if args.fs <= 0:
             raise ValueError(f"Sampling rate must be positive, got {args.fs}")
+        if args.fs > 1000000:  # 1 MHz limit
+            raise ValueError(f"Sampling rate too high (max 1MHz), got {args.fs}")
+
+        # Validate duration
         if args.tmax <= 0:
             raise ValueError(f"Duration must be positive, got {args.tmax}")
+        if args.tmax > 3600:  # 1 hour limit
+            raise ValueError(f"Duration too long (max 1 hour), got {args.tmax}")
+
+        # Validate sample counts
         if args.n_train <= 0:
             raise ValueError(f"Number of training samples must be positive, got {args.n_train}")
         if args.n_test <= 0:
             raise ValueError(f"Number of test samples must be positive, got {args.n_test}")
+        if args.n_train > 10000000:  # 10M limit
+            raise ValueError(f"Too many training samples (max 10M), got {args.n_train}")
+        if args.n_test > 10000000:  # 10M limit
+            raise ValueError(f"Too many test samples (max 10M), got {args.n_test}")
+
+        # Validate seeds (prevent negative seeds)
+        if args.train_seed < 0:
+            raise ValueError(f"Training seed must be non-negative, got {args.train_seed}")
+        if args.test_seed < 0:
+            raise ValueError(f"Test seed must be non-negative, got {args.test_seed}")
+
+        # Security: Validate output path (prevent path traversal)
+        output_path = os.path.abspath(args.out)
+        if '..' in args.out or args.out.startswith('/'):
+            print(f"Warning: Output path contains suspicious characters")
+            user_input = input(f"Use path '{output_path}'? (y/n): ")
+            if user_input.lower() != 'y':
+                raise ValueError("Output path rejected by user")
+
     except ValueError as e:
         print(f"Error: Invalid argument - {e}")
         return 1
