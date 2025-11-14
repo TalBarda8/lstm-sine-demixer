@@ -411,11 +411,11 @@ class TestGetDevice:
         assert isinstance(device, torch.device)
 
     def test_get_device_type(self):
-        """Test that device type is either cuda or cpu."""
+        """Test that device type is cuda, mps, or cpu."""
         device = get_device()
 
-        assert device.type in ['cuda', 'cpu'], \
-            "Device type should be either 'cuda' or 'cpu'"
+        assert device.type in ['cuda', 'mps', 'cpu'], \
+            "Device type should be 'cuda', 'mps', or 'cpu'"
 
     def test_get_device_consistency(self):
         """Test that get_device returns consistent device."""
@@ -424,3 +424,145 @@ class TestGetDevice:
 
         assert device1.type == device2.type, \
             "Multiple calls should return same device type"
+
+    def test_get_device_cpu_forced(self):
+        """Test forcing CPU device."""
+        device = get_device('cpu')
+        assert device.type == 'cpu'
+
+    def test_get_device_auto(self):
+        """Test auto device selection."""
+        device = get_device('auto')
+        assert device.type in ['cuda', 'mps', 'cpu']
+
+    def test_get_device_yes_option(self):
+        """Test 'yes' option (backward compatibility)."""
+        device = get_device('yes')
+        assert device.type in ['cuda', 'mps', 'cpu']
+
+    def test_get_device_no_option(self):
+        """Test 'no' option (backward compatibility)."""
+        device = get_device('no')
+        assert device.type == 'cpu'
+
+    def test_get_device_invalid_option(self):
+        """Test invalid device option raises ValueError."""
+        with pytest.raises(ValueError, match="Invalid use_gpu option"):
+            get_device('invalid_option')
+
+
+class TestPerformanceProfiler:
+    """Tests for PerformanceProfiler class."""
+
+    def test_profiler_initialization(self):
+        """Test PerformanceProfiler initialization."""
+        from utils import PerformanceProfiler
+
+        device = torch.device('cpu')
+        profiler = PerformanceProfiler(device)
+
+        assert profiler.device == device
+        assert profiler.metrics['device'] == 'cpu'
+        assert profiler.metrics['epochs'] == []
+        assert profiler.metrics['total_time'] == 0.0
+
+    def test_profiler_epoch_tracking(self):
+        """Test epoch timing and metrics tracking."""
+        from utils import PerformanceProfiler
+        import time
+
+        device = torch.device('cpu')
+        profiler = PerformanceProfiler(device)
+
+        # Simulate an epoch
+        profiler.start_epoch()
+        time.sleep(0.01)  # Small delay
+        profiler.end_epoch(1, 0.5, 0.6)
+
+        assert len(profiler.metrics['epochs']) == 1
+        assert profiler.metrics['epochs'][0]['epoch'] == 1
+        assert profiler.metrics['epochs'][0]['train_loss'] == 0.5
+        assert profiler.metrics['epochs'][0]['test_loss'] == 0.6
+        assert profiler.metrics['epochs'][0]['time_seconds'] > 0
+
+    def test_profiler_multiple_epochs(self):
+        """Test tracking multiple epochs."""
+        from utils import PerformanceProfiler
+        import time
+
+        device = torch.device('cpu')
+        profiler = PerformanceProfiler(device)
+
+        # Track 3 epochs
+        for i in range(1, 4):
+            profiler.start_epoch()
+            time.sleep(0.01)
+            profiler.end_epoch(i, 0.5 - i*0.1, 0.6 - i*0.1)
+
+        assert len(profiler.metrics['epochs']) == 3
+        assert profiler.metrics['epochs'][2]['epoch'] == 3
+
+    def test_profiler_finalize(self):
+        """Test profiler finalization computes aggregates."""
+        from utils import PerformanceProfiler
+        import time
+
+        device = torch.device('cpu')
+        profiler = PerformanceProfiler(device)
+
+        # Track epochs
+        for i in range(1, 3):
+            profiler.start_epoch()
+            time.sleep(0.01)
+            profiler.end_epoch(i, 0.5, 0.6)
+
+        # Finalize with 1000 samples
+        profiler.finalize(1000)
+
+        assert profiler.metrics['total_time'] > 0
+        assert profiler.metrics['avg_epoch_time'] > 0
+        assert profiler.metrics['training_samples_per_sec'] > 0
+
+    def test_profiler_save_report(self, tmp_path):
+        """Test saving performance report to JSON."""
+        from utils import PerformanceProfiler
+        import json
+
+        device = torch.device('cpu')
+        profiler = PerformanceProfiler(device)
+
+        profiler.start_epoch()
+        profiler.end_epoch(1, 0.5, 0.6)
+        profiler.finalize(1000)
+
+        # Save to temp file
+        report_path = tmp_path / "performance.json"
+        profiler.save_report(str(report_path))
+
+        # Verify file exists and is valid JSON
+        assert report_path.exists()
+        with open(report_path, 'r') as f:
+            data = json.load(f)
+            assert 'device' in data
+            assert 'epochs' in data
+            assert 'total_time' in data
+
+    def test_profiler_print_summary(self, capsys):
+        """Test printing performance summary."""
+        from utils import PerformanceProfiler
+
+        device = torch.device('cpu')
+        profiler = PerformanceProfiler(device)
+
+        profiler.start_epoch()
+        profiler.end_epoch(1, 0.5, 0.6)
+        profiler.finalize(1000)
+
+        # Print summary
+        profiler.print_summary()
+
+        # Check output
+        captured = capsys.readouterr()
+        assert "PERFORMANCE SUMMARY" in captured.out
+        assert "Device: cpu" in captured.out
+        assert "Total training time:" in captured.out
