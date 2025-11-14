@@ -289,3 +289,80 @@ class TestEvalIntegration:
         assert len(predictions) == n_samples
         assert len(S_vals) == 100
         assert len(target_vals) == 100
+
+
+class TestPlottingFunctions:
+    """Tests for plotting functions."""
+
+    def test_plot_single_frequency(self, tmp_path):
+        """Test single frequency plotting."""
+        from eval import plot_single_frequency
+        import numpy as np
+
+        # Create test data
+        predictions = np.sin(np.linspace(0, 2*np.pi, 100))
+        targets = np.sin(np.linspace(0, 2*np.pi, 100))
+        S_values = predictions + np.random.randn(100) * 0.1
+        freq = 3.0
+        fs = 1000
+
+        # Plot to temp file
+        save_path = tmp_path / "test_plot.png"
+        plot_single_frequency(predictions, targets, S_values, freq, fs, str(save_path))
+
+        # Verify file created
+        assert save_path.exists()
+
+    def test_plot_all_frequencies(self, tmp_path):
+        """Test all frequencies plotting."""
+        from eval import plot_all_frequencies
+        import numpy as np
+
+        # Create test data for 4 frequencies
+        all_predictions = []
+        all_targets = []
+        for _ in range(4):
+            predictions = np.sin(np.linspace(0, 2*np.pi, 100))
+            targets = np.sin(np.linspace(0, 2*np.pi, 100))
+            all_predictions.append(predictions)
+            all_targets.append(targets)
+
+        freqs = [1.0, 3.0, 5.0, 7.0]
+        fs = 1000
+
+        # Plot to temp file
+        save_path = tmp_path / "test_all_freqs.png"
+        plot_all_frequencies(all_predictions, all_targets, freqs, fs, str(save_path))
+
+        # Verify file created
+        assert save_path.exists()
+
+
+class TestErrorHandling:
+    """Tests for error handling in eval."""
+
+    def test_load_data_invalid_split(self):
+        """Test loading data with invalid split."""
+        from eval import load_data
+
+        with pytest.raises(ValueError, match="split must be"):
+            load_data('data/', split='invalid')
+
+    def test_load_data_missing_file(self):
+        """Test loading data with missing file."""
+        from eval import load_data
+
+        with pytest.raises(FileNotFoundError):
+            load_data('nonexistent_dir/', split='test')
+
+    def test_load_data_corrupted_file(self, tmp_path):
+        """Test loading corrupted data file."""
+        from eval import load_data
+
+        # Create a corrupted file
+        bad_file = tmp_path / "test.npz"
+        with open(bad_file, 'w') as f:
+            f.write("corrupted data")
+
+        with pytest.raises(RuntimeError, match="Failed to load dataset"):
+            load_data(str(tmp_path), split='test')

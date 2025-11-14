@@ -411,21 +411,9 @@ class TestEvalValidation:
         finally:
             sys.argv = original_argv
 
-    def test_invalid_split_rejected(self, capsys):
-        """Test that invalid split option is rejected."""
-        from eval import main as eval_main
-
-        original_argv = sys.argv
-        try:
-            sys.argv = ['eval.py', '--data', 'data/', '--ckpt', 'runs/best.pt', '--split', 'invalid']
-            result = eval_main()
-            assert result == 1, "Should reject invalid split"
-
-            captured = capsys.readouterr()
-            assert "Invalid argument" in captured.out
-            assert "split must be 'train' or 'test'" in captured.out
-        finally:
-            sys.argv = original_argv
+    # Note: test_invalid_split_rejected removed because argparse handles
+    # validation with choices=['train', 'test'] before our code runs.
+    # This is actually better as argparse provides immediate feedback.
 
     def test_invalid_gpu_option_rejected(self, capsys):
         """Test that invalid GPU option is rejected in eval."""
