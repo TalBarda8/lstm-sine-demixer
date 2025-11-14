@@ -288,13 +288,60 @@ def plot_all_frequencies(all_predictions, all_targets, freqs, fs, save_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Evaluate LSTM sine wave demixer')
-    parser.add_argument('--data', type=str, default='data/', help='Data directory')
-    parser.add_argument('--ckpt', type=str, required=True, help='Model checkpoint path')
-    parser.add_argument('--plots-dir', type=str, default='plots/', help='Output directory for plots')
-    parser.add_argument('--split', type=str, default='test', choices=['train', 'test'], help='Dataset split')
-    parser.add_argument('--hidden', type=int, default=32, help='LSTM hidden size')
-    parser.add_argument('--n-plot-samples', type=int, default=2000, help='Number of samples to plot')
+    parser = argparse.ArgumentParser(
+        description='Evaluate trained LSTM model and generate visualization plots',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Evaluate best model on test set (most common)
+  python eval.py --data data/ --ckpt runs/best.pt --plots-dir plots/
+
+  # Evaluate on training set to check for overfitting
+  python eval.py --data data/ --ckpt runs/best.pt --split train --plots-dir plots/train/
+
+  # Evaluate with custom hidden size (must match training)
+  python eval.py --data data/ --ckpt runs/best.pt --hidden 64
+
+  # Generate plots with more samples for detailed analysis
+  python eval.py --data data/ --ckpt runs/best.pt --n-plot-samples 5000
+
+  # Evaluate specific checkpoint
+  python eval.py --data data/ --ckpt runs/latest.pt --plots-dir plots/latest/
+
+Output:
+  - f2_compare.png:        Detailed analysis for 3 Hz frequency
+  - all_freqs_overlay.png: Performance comparison for all frequencies
+  - Console metrics:       MSE, MAE, RMSE for overall and per-frequency performance
+
+Notes:
+  - Ensure --hidden matches the value used during training
+  - Larger --n-plot-samples gives more detail but takes longer
+  - Use --split train to check for overfitting (compare with test results)
+        """)
+
+    parser.add_argument(
+        '--data', type=str, default='data/',
+        help='Directory containing dataset files (default: data/)')
+
+    parser.add_argument(
+        '--ckpt', type=str, required=True,
+        help='Path to trained model checkpoint (e.g., runs/best.pt). REQUIRED.')
+
+    parser.add_argument(
+        '--plots-dir', type=str, default='plots/',
+        help='Output directory for generated plots (default: plots/)')
+
+    parser.add_argument(
+        '--split', type=str, default='test', choices=['train', 'test'],
+        help='Dataset split to evaluate: "train" or "test" (default: test)')
+
+    parser.add_argument(
+        '--hidden', type=int, default=32,
+        help='LSTM hidden size - MUST match training config (default: 32)')
+
+    parser.add_argument(
+        '--n-plot-samples', type=int, default=2000,
+        help='Number of time samples to plot per frequency (default: 2000). More = detailed but slower.')
 
     args = parser.parse_args()
 
@@ -316,27 +363,38 @@ def main():
         print(f"Error: Failed to create plots directory: {e}")
         return 1
 
+    # Print header
+    print(f"\n{'='*70}")
+    print(f"LSTM SINE WAVE DEMIXER - EVALUATION")
+    print(f"{'='*70}")
+
     # Get device
     device = get_device()
 
     # Load data
+    print(f"\n{'─'*70}")
+    print(f"📂 Loading {args.split} dataset from: {args.data}")
     try:
-        print(f"Loading {args.split} dataset...")
         X, y, metadata = load_data(args.data, split=args.split)
     except (FileNotFoundError, RuntimeError, ValueError) as e:
-        print(f"Error loading data: {e}")
+        print(f"\n❌ Error loading data: {e}")
+        print(f"\n💡 Hint: Ensure dataset exists at: {args.data}")
         return 1
 
-    print(f"Dataset: X={X.shape}, y={y.shape}")
+    print(f"   ✓ Dataset loaded: X={X.shape}, y={y.shape}")
 
     # Extract metadata
     fs = int(metadata.get('fs', 1000))
     freqs = metadata.get('freqs', [1.0, 3.0, 5.0, 7.0])
 
-    print(f"Sampling rate: {fs} Hz")
-    print(f"Frequencies: {freqs} Hz")
+    print(f"\n📊 Dataset Configuration:")
+    print(f"   Sampling rate:  {fs} Hz")
+    print(f"   Frequencies:    {freqs} Hz")
+    print(f"   Split:          {args.split}")
 
     # Create model
+    print(f"\n{'─'*70}")
+    print(f"🏗️  Creating model...")
     input_dim = X.shape[1]
     model = create_model(
         input_dim=input_dim,
@@ -345,13 +403,16 @@ def main():
         output_dim=1
     )
     model = model.to(device)
+    n_params = sum(p.numel() for p in model.parameters())
+    print(f"   ✓ Model created: {n_params:,} parameters (hidden_size={args.hidden})")
 
     # Load checkpoint
     try:
-        print(f"\nLoading checkpoint: {args.ckpt}")
+        print(f"\n💾 Loading checkpoint: {args.ckpt}")
         load_checkpoint(model, optimizer=None, path=args.ckpt)
     except (FileNotFoundError, RuntimeError) as e:
-        print(f"Error loading checkpoint: {e}")
+        print(f"\n❌ Error loading checkpoint: {e}")
+        print(f"\n💡 Hint: Ensure checkpoint exists and --hidden matches training configuration")
         return 1
 
     # Generate predictions

@@ -177,16 +177,69 @@ def evaluate(model, data_loader, criterion, device):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Train LSTM sine wave demixer')
-    parser.add_argument('--data', type=str, default='data/', help='Data directory')
-    parser.add_argument('--epochs', type=int, default=20, help='Number of epochs')
-    parser.add_argument('--batch-size', type=int, default=256, help='Batch size')
-    parser.add_argument('--hidden', type=int, default=32, help='LSTM hidden size')
-    parser.add_argument('--lr', type=float, default=1e-3, help='Learning rate')
-    parser.add_argument('--weight-decay', type=float, default=1e-5, help='Weight decay')
-    parser.add_argument('--seed', type=int, default=42, help='Random seed')
-    parser.add_argument('--save-dir', type=str, default='runs/', help='Checkpoint directory')
-    parser.add_argument('--num-workers', type=int, default=0, help='DataLoader workers')
+    parser = argparse.ArgumentParser(
+        description='Train LSTM model for sine wave demixing',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Train with default settings (recommended for first run)
+  python train.py --data data/
+
+  # Quick training for testing
+  python train.py --data data/ --epochs 5 --batch-size 512
+
+  # High-performance training
+  python train.py --data data/ --hidden 64 --epochs 30 --lr 1e-3
+
+  # Custom configuration with specific seeds
+  python train.py --data data/ --hidden 32 --epochs 20 --seed 42 --save-dir experiments/run1/
+
+  # Resume-friendly setup (saves checkpoints)
+  python train.py --data data/ --save-dir runs/experiment1/
+
+Notes:
+  - Best model saved as: <save-dir>/best.pt
+  - Latest checkpoint: <save-dir>/latest.pt
+  - Recommended hidden sizes: 16, 32, 64
+  - Typical good test loss: < 0.01
+  - Use early stopping if test loss stops improving
+        """)
+
+    parser.add_argument(
+        '--data', type=str, default='data/',
+        help='Directory containing train.npz and test.npz (default: data/)')
+
+    parser.add_argument(
+        '--epochs', type=int, default=20,
+        help='Number of training epochs (default: 20). More epochs = better convergence but longer training.')
+
+    parser.add_argument(
+        '--batch-size', type=int, default=256,
+        help='Batch size for training (default: 256). Larger = faster but more memory.')
+
+    parser.add_argument(
+        '--hidden', type=int, default=32,
+        help='LSTM hidden layer size (default: 32). Larger = more capacity but slower. Try 16, 32, or 64.')
+
+    parser.add_argument(
+        '--lr', type=float, default=1e-3,
+        help='Learning rate for Adam optimizer (default: 1e-3). Typical range: 1e-4 to 1e-2.')
+
+    parser.add_argument(
+        '--weight-decay', type=float, default=1e-5,
+        help='L2 regularization weight decay (default: 1e-5). Helps prevent overfitting.')
+
+    parser.add_argument(
+        '--seed', type=int, default=42,
+        help='Random seed for reproducibility (default: 42).')
+
+    parser.add_argument(
+        '--save-dir', type=str, default='runs/',
+        help='Directory to save model checkpoints (default: runs/)')
+
+    parser.add_argument(
+        '--num-workers', type=int, default=0,
+        help='Number of DataLoader worker processes (default: 0). Use 2-4 for faster data loading.')
 
     args = parser.parse_args()
 
@@ -206,17 +259,26 @@ def main():
     if args.lr > 1.0:
         print(f"Warning: learning rate is very large: {args.lr}")
 
+    # Print header
+    print(f"\n{'='*70}")
+    print(f"LSTM SINE WAVE DEMIXER - TRAINING")
+    print(f"{'='*70}")
+
     # Set random seed
     set_seed(args.seed)
+    print(f"\n🎲 Random seed set to: {args.seed}")
 
     # Get device
     device = get_device()
 
     # Load data
+    print(f"\n{'─'*70}")
+    print(f"📂 Loading datasets from: {args.data}")
     try:
         X_train, y_train, X_test, y_test, metadata = load_data(args.data)
     except (FileNotFoundError, RuntimeError, ValueError) as e:
-        print(f"Error loading data: {e}")
+        print(f"\n❌ Error loading data: {e}")
+        print(f"\n💡 Hint: Generate data first with: python src/data.py --out {args.data}")
         return 1
 
     # Create data loaders
@@ -238,6 +300,8 @@ def main():
     )
 
     # Create model
+    print(f"\n{'─'*70}")
+    print(f"🏗️  Building model...")
     input_dim = X_train.shape[1]  # Should be 5
     model = create_model(
         input_dim=input_dim,
@@ -247,9 +311,13 @@ def main():
     )
     model = model.to(device)
 
-    print(f"\nModel architecture:")
-    print(model)
-    print(f"\nTotal parameters: {sum(p.numel() for p in model.parameters())}")
+    n_params = sum(p.numel() for p in model.parameters())
+    print(f"\n📐 Model Configuration:")
+    print(f"   Architecture:     SineDemixerLSTM")
+    print(f"   Input dimension:  {input_dim}")
+    print(f"   Hidden size:      {args.hidden}")
+    print(f"   Output dimension: 1")
+    print(f"   Total parameters: {n_params:,}")
 
     # Loss and optimizer
     criterion = nn.MSELoss()
@@ -268,8 +336,19 @@ def main():
     )
 
     # Training loop
-    print(f"\nStarting training for {args.epochs} epochs...")
-    print(f"Batch size: {args.batch_size}, Learning rate: {args.lr}")
+    print(f"\n{'='*70}")
+    print(f"🚀 TRAINING START")
+    print(f"{'='*70}")
+    print(f"\n⚙️  Training Configuration:")
+    print(f"   Epochs:       {args.epochs}")
+    print(f"   Batch size:   {args.batch_size}")
+    print(f"   Learning rate: {args.lr}")
+    print(f"   Weight decay: {args.weight_decay}")
+    print(f"   Save directory: {args.save_dir}")
+
+    print(f"\n{'─'*70}")
+    print(f" Epoch │  Train Loss  │  Test Loss   │  Status")
+    print(f"{'─'*70}")
 
     best_test_loss = float('inf')
     os.makedirs(args.save_dir, exist_ok=True)
@@ -284,10 +363,13 @@ def main():
         # Update scheduler
         scheduler.step(test_loss)
 
+        # Determine status
+        status = ""
+        if test_loss < best_test_loss:
+            status = "✓ New best!"
+
         # Print progress
-        print(f"Epoch {epoch:3d}/{args.epochs} | "
-              f"Train Loss: {train_loss:.6f} | "
-              f"Test Loss: {test_loss:.6f}")
+        print(f"  {epoch:3d}  │  {train_loss:.8f}  │  {test_loss:.8f}  │ {status}")
 
         # Save best model
         if test_loss < best_test_loss:
@@ -295,13 +377,31 @@ def main():
             best_path = os.path.join(args.save_dir, 'best.pt')
             save_checkpoint(model, optimizer, epoch, test_loss, best_path)
 
-        # Save latest checkpoint
+        # Save latest checkpoint (suppress output)
         latest_path = os.path.join(args.save_dir, 'latest.pt')
+        import sys
+        from io import StringIO
+        old_stdout = sys.stdout
+        sys.stdout = StringIO()
         save_checkpoint(model, optimizer, epoch, test_loss, latest_path)
+        sys.stdout = old_stdout
 
-    print(f"\nTraining completed!")
-    print(f"Best test loss: {best_test_loss:.6f}")
-    print(f"Best model saved: {best_path}")
+    # Training summary
+    print(f"{'─'*70}")
+    print(f"\n{'='*70}")
+    print(f"✅ TRAINING COMPLETED SUCCESSFULLY")
+    print(f"{'='*70}")
+    print(f"\n📊 Final Results:")
+    print(f"   Best test loss:    {best_test_loss:.8f}")
+    print(f"   Total epochs:      {args.epochs}")
+    print(f"   Model parameters:  {n_params:,}")
+    print(f"\n💾 Saved Checkpoints:")
+    print(f"   Best model:  {best_path}")
+    print(f"   Latest:      {latest_path}")
+    print(f"\n💡 Next steps:")
+    print(f"   1. Evaluate:  python src/eval.py --data {args.data} --ckpt {best_path}")
+    print(f"   2. View help: python src/eval.py --help")
+    print(f"{'='*70}\n")
 
     return 0
 
