@@ -171,14 +171,56 @@ class SineWaveDataset:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Generate sine wave demixer dataset')
-    parser.add_argument('--out', type=str, default='data/', help='Output directory')
-    parser.add_argument('--fs', type=int, default=1000, help='Sampling rate (Hz)')
-    parser.add_argument('--tmax', type=float, default=10.0, help='Duration (seconds)')
-    parser.add_argument('--n-train', type=int, default=40000, help='Training samples (total)')
-    parser.add_argument('--n-test', type=int, default=40000, help='Test samples (total)')
-    parser.add_argument('--train-seed', type=int, default=1, help='Random seed for training')
-    parser.add_argument('--test-seed', type=int, default=2, help='Random seed for test')
+    parser = argparse.ArgumentParser(
+        description='Generate synthetic sine wave dataset for LSTM demixer training',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Generate default dataset (40k train + 40k test samples)
+  python data.py --out data/
+
+  # Generate smaller dataset for quick experiments
+  python data.py --out data/ --n-train 10000 --n-test 5000
+
+  # Generate dataset with longer signal duration
+  python data.py --out data/ --tmax 20.0
+
+  # Generate dataset with custom seeds for reproducibility
+  python data.py --out data/ --train-seed 42 --test-seed 43
+
+Notes:
+  - Output files: train.npz, test.npz, metadata.npz
+  - Signal frequencies: 1Hz, 3Hz, 5Hz, 7Hz (fixed)
+  - Each sample contains: [mixed_signal, one-hot_encoding] -> target_frequency
+        """)
+
+    parser.add_argument(
+        '--out', type=str, default='data/',
+        help='Output directory for generated datasets (default: data/)')
+
+    parser.add_argument(
+        '--fs', type=int, default=1000,
+        help='Sampling rate in Hz (default: 1000). Higher values increase time resolution.')
+
+    parser.add_argument(
+        '--tmax', type=float, default=10.0,
+        help='Signal duration in seconds (default: 10.0). Longer signals provide more training data per signal.')
+
+    parser.add_argument(
+        '--n-train', type=int, default=40000,
+        help='Target number of training samples (default: 40000). Actual count may vary slightly.')
+
+    parser.add_argument(
+        '--n-test', type=int, default=40000,
+        help='Target number of test samples (default: 40000). Actual count may vary slightly.')
+
+    parser.add_argument(
+        '--train-seed', type=int, default=1,
+        help='Random seed for training data generation (default: 1). Use same seed for reproducibility.')
+
+    parser.add_argument(
+        '--test-seed', type=int, default=2,
+        help='Random seed for test data generation (default: 2). Should differ from train-seed.')
 
     args = parser.parse_args()
 
@@ -213,18 +255,28 @@ def main():
     n_train_signals = max(1, args.n_train // samples_per_signal)
     n_test_signals = max(1, args.n_test // samples_per_signal)
 
-    print(f"Generating datasets...")
-    print(f"  Sampling rate: {args.fs} Hz")
-    print(f"  Duration: {args.tmax} s")
-    print(f"  Time steps per signal: {int(args.fs * args.tmax)}")
-    print(f"  Frequencies: [1, 3, 5, 7] Hz")
+    print(f"\n{'='*70}")
+    print(f"LSTM SINE WAVE DEMIXER - DATASET GENERATION")
+    print(f"{'='*70}")
+    print(f"\n📊 Configuration:")
+    print(f"   Sampling rate:        {args.fs} Hz")
+    print(f"   Signal duration:      {args.tmax} s")
+    print(f"   Time steps per signal: {int(args.fs * args.tmax)}")
+    print(f"   Target frequencies:   [1, 3, 5, 7] Hz")
+    print(f"   Output directory:     {args.out}")
+    print(f"\n📈 Dataset sizes:")
+    print(f"   Training signals:     {n_train_signals}")
+    print(f"   Test signals:         {n_test_signals}")
+    print(f"   Target train samples: ~{args.n_train:,}")
+    print(f"   Target test samples:  ~{args.n_test:,}")
 
     # Generate training data
     try:
-        print(f"\nGenerating training data (seed={args.train_seed})...")
+        print(f"\n{'─'*70}")
+        print(f"⚙️  Generating training data (seed={args.train_seed})...")
         train_dataset = SineWaveDataset(fs=args.fs, tmax=args.tmax, seed=args.train_seed)
         X_train, y_train = train_dataset.create_dataset(n_train_signals)
-        print(f"  Training set: {X_train.shape[0]} samples, shape {X_train.shape}")
+        print(f"   ✓ Training set: {X_train.shape[0]:,} samples, shape {X_train.shape}")
     except (ValueError, TypeError, MemoryError) as e:
         print(f"Error: Failed to generate training data - {e}")
         return 1
@@ -234,10 +286,10 @@ def main():
 
     # Generate test data
     try:
-        print(f"\nGenerating test data (seed={args.test_seed})...")
+        print(f"⚙️  Generating test data (seed={args.test_seed})...")
         test_dataset = SineWaveDataset(fs=args.fs, tmax=args.tmax, seed=args.test_seed)
         X_test, y_test = test_dataset.create_dataset(n_test_signals)
-        print(f"  Test set: {X_test.shape[0]} samples, shape {X_test.shape}")
+        print(f"   ✓ Test set: {X_test.shape[0]:,} samples, shape {X_test.shape}")
     except (ValueError, TypeError, MemoryError) as e:
         print(f"Error: Failed to generate test data - {e}")
         return 1
@@ -250,11 +302,12 @@ def main():
     test_file = os.path.join(args.out, 'test.npz')
 
     try:
+        print(f"\n{'─'*70}")
+        print(f"💾 Saving datasets...")
         np.savez(train_file, X=X_train, y=y_train)
         np.savez(test_file, X=X_test, y=y_test)
-        print(f"\nDatasets saved:")
-        print(f"  Train: {train_file}")
-        print(f"  Test: {test_file}")
+        print(f"   ✓ Train: {train_file}")
+        print(f"   ✓ Test:  {test_file}")
     except PermissionError:
         print(f"Error: Permission denied to write files in: {args.out}")
         return 1
@@ -279,10 +332,24 @@ def main():
 
         metadata_file = os.path.join(args.out, 'metadata.npz')
         np.savez(metadata_file, **metadata)
-        print(f"  Metadata: {metadata_file}")
+        print(f"   ✓ Metadata: {metadata_file}")
     except Exception as e:
-        print(f"Warning: Failed to save metadata - {e}")
+        print(f"   ⚠️  Warning: Failed to save metadata - {e}")
         # Not a critical error, continue
+
+    # Summary
+    print(f"\n{'='*70}")
+    print(f"✅ DATASET GENERATION COMPLETED SUCCESSFULLY")
+    print(f"{'='*70}")
+    print(f"\n📦 Output Summary:")
+    print(f"   Location:      {args.out}")
+    print(f"   Train samples: {X_train.shape[0]:,}")
+    print(f"   Test samples:  {X_test.shape[0]:,}")
+    print(f"   Input shape:   {X_train.shape[1]} features")
+    print(f"\n💡 Next steps:")
+    print(f"   1. Train a model:  python src/train.py --data {args.out}")
+    print(f"   2. View help:      python src/train.py --help")
+    print(f"{'='*70}\n")
 
     return 0
 
