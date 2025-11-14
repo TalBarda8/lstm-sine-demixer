@@ -226,18 +226,191 @@ def compute_mse(predictions, targets):
     return np.mean((predictions - targets) ** 2)
 
 
-def get_device():
+def get_device(use_gpu='auto'):
     """
-    Get the best available device (CUDA > CPU).
+    Get the best available device with optional GPU support.
+
+    Priority: CUDA > MPS (Apple Silicon) > CPU
+
+    Args:
+        use_gpu (str): GPU usage mode
+            - 'auto': Automatically select best available device (default)
+            - 'cuda': Force CUDA GPU (fails if not available)
+            - 'mps': Force MPS (Apple Silicon) (fails if not available)
+            - 'cpu': Force CPU usage
+            - 'yes': Same as 'auto' (backward compatibility)
+            - 'no': Force CPU
 
     Returns:
         device: torch.device
-    """
-    if torch.cuda.is_available():
-        device = torch.device('cuda')
-        print(f"Using CUDA: {torch.cuda.get_device_name(0)}")
-    else:
-        device = torch.device('cpu')
-        print("Using CPU")
 
-    return device
+    Raises:
+        RuntimeError: If forced device is not available
+    """
+    use_gpu = use_gpu.lower()
+
+    # Handle 'yes'/'no' for backward compatibility
+    if use_gpu == 'yes':
+        use_gpu = 'auto'
+    elif use_gpu == 'no':
+        use_gpu = 'cpu'
+
+    # Force CPU
+    if use_gpu == 'cpu':
+        device = torch.device('cpu')
+        print("🖥️  Using CPU (forced)")
+        return device
+
+    # Force CUDA
+    if use_gpu == 'cuda':
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA requested but not available")
+        device = torch.device('cuda')
+        print(f"🚀 Using CUDA: {torch.cuda.get_device_name(0)}")
+        return device
+
+    # Force MPS
+    if use_gpu == 'mps':
+        if not (hasattr(torch.backends, 'mps') and torch.backends.mps.is_available()):
+            raise RuntimeError("MPS requested but not available")
+        device = torch.device('mps')
+        print("🍎 Using MPS (Apple Silicon)")
+        return device
+
+    # Auto-detect best device
+    if use_gpu == 'auto':
+        if torch.cuda.is_available():
+            device = torch.device('cuda')
+            print(f"🚀 Using CUDA: {torch.cuda.get_device_name(0)}")
+        elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+            device = torch.device('mps')
+            print("🍎 Using MPS (Apple Silicon)")
+        else:
+            device = torch.device('cpu')
+            print("🖥️  Using CPU")
+        return device
+
+    # Invalid option
+    raise ValueError(
+        f"Invalid use_gpu option: '{use_gpu}'. "
+        f"Valid options: 'auto', 'cuda', 'mps', 'cpu', 'yes', 'no'"
+    )
+
+
+class PerformanceProfiler:
+    """
+    Performance profiler for tracking training and inference performance.
+
+    Tracks timing, memory usage, and generates performance reports.
+    """
+
+    def __init__(self, device):
+        """
+        Initialize the performance profiler.
+
+        Args:
+            device: torch.device to monitor
+        """
+        self.device = device
+        self.metrics = {
+            'device': str(device),
+            'epochs': [],
+            'total_time': 0.0,
+            'avg_epoch_time': 0.0,
+            'training_samples_per_sec': 0.0,
+        }
+
+        # Device-specific metrics
+        if device.type == 'cuda':
+            self.metrics['gpu_name'] = torch.cuda.get_device_name(0)
+            self.metrics['gpu_memory_allocated_mb'] = []
+            self.metrics['gpu_memory_reserved_mb'] = []
+
+    def start_epoch(self):
+        """Start timing an epoch."""
+        import time
+        self.epoch_start_time = time.perf_counter()
+
+    def end_epoch(self, epoch, train_loss, test_loss):
+        """
+        End timing an epoch and record metrics.
+
+        Args:
+            epoch: Epoch number
+            train_loss: Training loss
+            test_loss: Test loss
+        """
+        import time
+        epoch_time = time.perf_counter() - self.epoch_start_time
+
+        epoch_metrics = {
+            'epoch': epoch,
+            'train_loss': float(train_loss),
+            'test_loss': float(test_loss),
+            'time_seconds': epoch_time
+        }
+
+        # Record GPU memory if using CUDA
+        if self.device.type == 'cuda':
+            allocated_mb = torch.cuda.memory_allocated(0) / 1024 / 1024
+            reserved_mb = torch.cuda.memory_reserved(0) / 1024 / 1024
+            epoch_metrics['gpu_memory_allocated_mb'] = allocated_mb
+            epoch_metrics['gpu_memory_reserved_mb'] = reserved_mb
+
+        self.metrics['epochs'].append(epoch_metrics)
+
+    def finalize(self, total_samples):
+        """
+        Finalize metrics after training completes.
+
+        Args:
+            total_samples: Total number of training samples
+        """
+        if self.metrics['epochs']:
+            self.metrics['total_time'] = sum(e['time_seconds'] for e in self.metrics['epochs'])
+            self.metrics['avg_epoch_time'] = self.metrics['total_time'] / len(self.metrics['epochs'])
+            self.metrics['training_samples_per_sec'] = total_samples * len(self.metrics['epochs']) / self.metrics['total_time']
+
+            # Average GPU memory if applicable
+            if self.device.type == 'cuda':
+                gpu_mem = [e.get('gpu_memory_allocated_mb', 0) for e in self.metrics['epochs']]
+                self.metrics['avg_gpu_memory_allocated_mb'] = sum(gpu_mem) / len(gpu_mem)
+
+    def save_report(self, filepath):
+        """
+        Save performance report to JSON file.
+
+        Args:
+            filepath: Path to save JSON file
+        """
+        import json
+        import os
+
+        # Create directory if it doesn't exist
+        os.makedirs(os.path.dirname(filepath) if os.path.dirname(filepath) else '.', exist_ok=True)
+
+        with open(filepath, 'w') as f:
+            json.dump(self.metrics, f, indent=2)
+
+        print(f"📊 Performance report saved: {filepath}")
+
+    def print_summary(self):
+        """Print a summary of performance metrics to console."""
+        print(f"\n{'='*70}")
+        print(f"⚡ PERFORMANCE SUMMARY")
+        print(f"{'='*70}")
+        print(f"\n🖥️  Device: {self.metrics['device']}")
+
+        if 'gpu_name' in self.metrics:
+            print(f"🚀 GPU: {self.metrics['gpu_name']}")
+
+        print(f"\n⏱️  Timing:")
+        print(f"   Total training time:  {self.metrics['total_time']:.2f}s")
+        print(f"   Average epoch time:   {self.metrics['avg_epoch_time']:.2f}s")
+        print(f"   Training throughput:  {self.metrics['training_samples_per_sec']:.0f} samples/sec")
+
+        if self.device.type == 'cuda' and 'avg_gpu_memory_allocated_mb' in self.metrics:
+            print(f"\n💾 GPU Memory:")
+            print(f"   Average allocated:    {self.metrics['avg_gpu_memory_allocated_mb']:.1f} MB")
+
+        print(f"{'='*70}\n")

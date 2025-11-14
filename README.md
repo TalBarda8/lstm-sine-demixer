@@ -103,6 +103,22 @@ Train the LSTM model on the generated dataset:
 python3 src/train.py --data data/ --epochs 20 --batch-size 256 --hidden 32
 ```
 
+**GPU Acceleration (Optional):**
+The training script automatically detects and uses available GPUs (CUDA or MPS for Apple Silicon). For explicit control:
+
+```bash
+# Auto-detect best device (default)
+python3 src/train.py --data data/ --use-gpu auto
+
+# Force CPU (for debugging or compatibility)
+python3 src/train.py --data data/ --use-gpu cpu
+
+# Force CUDA (NVIDIA GPUs)
+python3 src/train.py --data data/ --use-gpu cuda
+```
+
+See [Performance Optimization Guide](docs/performance_optimization.md) for detailed GPU usage and profiling.
+
 **Expected output:** (see [Example Output](#example-output) section below)
 
 #### **3. Evaluate and Generate Plots**
@@ -614,6 +630,7 @@ Options:
   --weight-decay FLOAT  Weight decay (default: 1e-5)
   --seed INT            Random seed (default: 42)
   --save-dir DIR        Checkpoint directory (default: runs/)
+  --use-gpu STR         GPU mode: auto/cuda/mps/cpu (default: auto)
 ```
 
 ### eval.py - Model Evaluation
@@ -628,6 +645,7 @@ Options:
   --split STR           Dataset split: train/test (default: test)
   --hidden INT          LSTM hidden size (default: 32)
   --n-plot-samples INT  Number of samples to plot (default: 2000)
+  --use-gpu STR         GPU mode: auto/cuda/mps/cpu (default: auto)
 ```
 
 ---
@@ -642,6 +660,7 @@ This project includes detailed documentation following M.Sc. software submission
 |----------|-------------|------|
 | **Product Requirements Document (PRD)** | Functional/non-functional requirements, user stories, acceptance criteria, KPIs | [docs/PRD.md](docs/PRD.md) |
 | **Architecture Document** | System architecture, component interactions, data flow, ADRs | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| **Performance Optimization Guide** | GPU acceleration, profiling, performance benchmarks | [docs/performance_optimization.md](docs/performance_optimization.md) |
 | **README** | User guide and quick start | This file |
 
 ### Architecture Highlights
