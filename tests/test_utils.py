@@ -7,18 +7,24 @@ Tests cover:
 - AverageMeter class
 - MSE computation
 - Device selection
+- CUDA/MPS device detection
+- Exception handling
 """
 
 import sys
 import os
 import tempfile
 import shutil
+import time
+import json
+from unittest.mock import patch, MagicMock
 
 # Add src to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import numpy as np
 import torch
+import torch.optim as optim
 import pytest
 
 from utils import (
@@ -27,9 +33,24 @@ from utils import (
     load_checkpoint,
     AverageMeter,
     compute_mse,
-    get_device
+    get_device,
+    PerformanceProfiler,
 )
 from model import create_model
+
+
+# Pytest fixtures for commonly used objects
+@pytest.fixture
+def sample_model():
+    """Fixture that provides a fresh model for each test."""
+    return create_model()
+
+
+@pytest.fixture
+def sample_optimizer(sample_model):
+    """Fixture that provides a fresh optimizer for each test."""
+    return optim.Adam(sample_model.parameters())
+
 
 
 class TestSetSeed:
@@ -566,3 +587,248 @@ class TestPerformanceProfiler:
         assert "PERFORMANCE SUMMARY" in captured.out
         assert "Device: cpu" in captured.out
         assert "Total training time:" in captured.out
+
+
+class TestCUDADeviceDetection:
+    """Test CUDA device detection with mocking."""
+
+    def test_get_device_cuda_available(self):
+        """Test CUDA device selection when CUDA is available."""
+        with patch('torch.cuda.is_available', return_value=True):
+            with patch('torch.cuda.get_device_name', return_value='NVIDIA GPU'):
+                with patch('torch.device') as mock_device:
+                    mock_cuda_device = MagicMock()
+                    mock_device.return_value = mock_cuda_device
+
+                    device = get_device('cuda')
+
+                    # Verify CUDA device was created
+                    mock_device.assert_called_with('cuda')
+
+    def test_get_device_cuda_not_available(self):
+        """Test error when CUDA is requested but not available."""
+        with patch('torch.cuda.is_available', return_value=False):
+            with pytest.raises(RuntimeError, match="CUDA requested but not available"):
+                get_device('cuda')
+
+    def test_get_device_auto_prefers_cuda(self):
+        """Test that auto mode prefers CUDA when available."""
+        with patch('torch.cuda.is_available', return_value=True):
+            with patch('torch.cuda.get_device_name', return_value='NVIDIA GPU'):
+                with patch('torch.device') as mock_device:
+                    mock_cuda_device = MagicMock()
+                    mock_device.return_value = mock_cuda_device
+
+                    device = get_device('auto')
+
+                    # Verify CUDA device was created
+                    mock_device.assert_called_with('cuda')
+
+    def test_set_seed_with_cuda_available(self):
+        """Test seed setting when CUDA is available."""
+        mock_backends_cudnn = MagicMock()
+
+        with patch('torch.cuda.is_available', return_value=True):
+            with patch('torch.cuda.manual_seed') as mock_manual_seed:
+                with patch('torch.cuda.manual_seed_all') as mock_manual_seed_all:
+                    with patch('torch.backends.cudnn', mock_backends_cudnn):
+                        set_seed(42)
+
+                        # Verify CUDA seed functions were called
+                        mock_manual_seed.assert_called_with(42)
+                        mock_manual_seed_all.assert_called_with(42)
+                        assert mock_backends_cudnn.deterministic == True
+                        assert mock_backends_cudnn.benchmark == False
+
+
+class TestMPSDeviceDetection:
+    """Test MPS device detection with mocking."""
+
+    def test_get_device_mps_available(self):
+        """Test MPS device selection when MPS is available."""
+        mock_mps = MagicMock()
+        mock_mps.is_available.return_value = True
+
+        with patch('torch.backends.mps', mock_mps, create=True):
+            with patch('torch.device') as mock_device:
+                mock_mps_device = MagicMock()
+                mock_device.return_value = mock_mps_device
+
+                device = get_device('mps')
+
+                # Verify MPS device was created
+                mock_device.assert_called_with('mps')
+
+    def test_get_device_mps_not_available(self):
+        """Test error when MPS is requested but not available."""
+        mock_mps = MagicMock()
+        mock_mps.is_available.return_value = False
+
+        with patch('torch.backends.mps', mock_mps, create=True):
+            with pytest.raises(RuntimeError, match="MPS requested but not available"):
+                get_device('mps')
+
+    def test_get_device_auto_prefers_mps_when_no_cuda(self):
+        """Test that auto mode falls back to MPS when CUDA unavailable."""
+        mock_mps = MagicMock()
+        mock_mps.is_available.return_value = True
+
+        with patch('torch.cuda.is_available', return_value=False):
+            with patch('torch.backends.mps', mock_mps, create=True):
+                with patch('torch.device') as mock_device:
+                    mock_mps_device = MagicMock()
+                    mock_device.return_value = mock_mps_device
+
+                    device = get_device('auto')
+
+                    # Verify MPS device was created
+                    mock_device.assert_called_with('mps')
+
+    def test_get_device_auto_falls_back_to_cpu(self):
+        """Test that auto mode falls back to CPU when no GPU available."""
+        mock_mps = MagicMock()
+        mock_mps.is_available.return_value = False
+
+        with patch('torch.cuda.is_available', return_value=False):
+            with patch('torch.backends.mps', mock_mps, create=True):
+                with patch('torch.device') as mock_device:
+                    mock_cpu_device = MagicMock()
+                    mock_device.return_value = mock_cpu_device
+
+                    device = get_device('auto')
+
+                    # Verify CPU device was created
+                    mock_device.assert_called_with('cpu')
+
+
+class TestCUDAProfiler:
+    """Test CUDA-specific profiler functionality with mocking."""
+
+    def test_profiler_cuda_initialization(self):
+        """Test profiler initialization with CUDA device."""
+        with patch('torch.cuda.get_device_name', return_value='NVIDIA RTX 3090'):
+            mock_device = MagicMock()
+            mock_device.type = 'cuda'
+
+            profiler = PerformanceProfiler(mock_device)
+
+            assert profiler.metrics['gpu_name'] == 'NVIDIA RTX 3090'
+            assert 'gpu_memory_allocated_mb' in profiler.metrics
+            assert 'gpu_memory_reserved_mb' in profiler.metrics
+
+    def test_profiler_cuda_memory_tracking(self):
+        """Test CUDA memory tracking during epochs."""
+        with patch('torch.cuda.get_device_name', return_value='NVIDIA GPU'):
+            with patch('torch.cuda.memory_allocated', return_value=1024*1024*512):  # 512 MB
+                with patch('torch.cuda.memory_reserved', return_value=1024*1024*768):  # 768 MB
+                    mock_device = MagicMock()
+                    mock_device.type = 'cuda'
+
+                    profiler = PerformanceProfiler(mock_device)
+                    profiler.start_epoch()
+                    profiler.end_epoch(1, 0.5, 0.6)
+
+                    assert len(profiler.metrics['epochs']) == 1
+                    assert 'gpu_memory_allocated_mb' in profiler.metrics['epochs'][0]
+                    assert profiler.metrics['epochs'][0]['gpu_memory_allocated_mb'] == 512
+
+    def test_profiler_cuda_finalize_with_memory(self):
+        """Test profiler finalization computes average GPU memory."""
+        with patch('torch.cuda.get_device_name', return_value='NVIDIA GPU'):
+            with patch('torch.cuda.memory_allocated', return_value=1024*1024*512):
+                with patch('torch.cuda.memory_reserved', return_value=1024*1024*768):
+                    mock_device = MagicMock()
+                    mock_device.type = 'cuda'
+
+                    profiler = PerformanceProfiler(mock_device)
+
+                    # Track multiple epochs
+                    for i in range(3):
+                        profiler.start_epoch()
+                        time.sleep(0.01)
+                        profiler.end_epoch(i+1, 0.5, 0.6)
+
+                    profiler.finalize(1000)
+
+                    assert 'avg_gpu_memory_allocated_mb' in profiler.metrics
+                    assert profiler.metrics['avg_gpu_memory_allocated_mb'] == 512
+
+    def test_profiler_cuda_print_summary(self, capsys):
+        """Test profiler prints GPU information."""
+        with patch('torch.cuda.get_device_name', return_value='NVIDIA RTX 4090'):
+            with patch('torch.cuda.memory_allocated', return_value=1024*1024*512):
+                with patch('torch.cuda.memory_reserved', return_value=1024*1024*768):
+                    mock_device = MagicMock()
+                    mock_device.type = 'cuda'
+
+                    profiler = PerformanceProfiler(mock_device)
+                    profiler.start_epoch()
+                    profiler.end_epoch(1, 0.5, 0.6)
+                    profiler.finalize(1000)
+
+                    profiler.print_summary()
+
+                    captured = capsys.readouterr()
+                    assert "GPU: NVIDIA RTX 4090" in captured.out
+                    assert "GPU Memory:" in captured.out
+                    assert "Average allocated:" in captured.out
+
+
+class TestExceptionHandling:
+    """Test exception handling in utility functions."""
+
+    def test_save_checkpoint_permission_error_on_mkdir(self, tmp_path, sample_model, sample_optimizer):
+        """Test permission error handling during directory creation."""
+        with patch('os.makedirs', side_effect=PermissionError("Access denied")):
+            with pytest.raises(PermissionError, match="Permission denied to create directory"):
+                save_checkpoint(sample_model, sample_optimizer, 1, 0.5, str(tmp_path / 'subdir' / 'model.pt'))
+
+    def test_save_checkpoint_os_error_on_mkdir(self, tmp_path, sample_model, sample_optimizer):
+        """Test OS error handling during directory creation."""
+        with patch('os.makedirs', side_effect=OSError("Disk full")):
+            with pytest.raises(OSError, match="Failed to create checkpoint directory"):
+                save_checkpoint(sample_model, sample_optimizer, 1, 0.5, str(tmp_path / 'subdir' / 'model.pt'))
+
+    def test_save_checkpoint_permission_error_on_save(self, tmp_path, sample_model, sample_optimizer):
+        """Test permission error handling during checkpoint save."""
+        checkpoint_path = tmp_path / 'model.pt'
+
+        with patch('torch.save', side_effect=PermissionError("Write denied")):
+            with pytest.raises(PermissionError, match="Permission denied to write checkpoint"):
+                save_checkpoint(sample_model, sample_optimizer, 1, 0.5, str(checkpoint_path))
+
+    def test_load_checkpoint_optimizer_state_error(self, tmp_path, sample_model, sample_optimizer):
+        """Test warning when optimizer state fails to load."""
+        # Create and save checkpoint
+        checkpoint_path = tmp_path / 'model.pt'
+        save_checkpoint(sample_model, sample_optimizer, 1, 0.5, str(checkpoint_path))
+
+        # Load with corrupted optimizer state
+        new_model = create_model()
+        new_optimizer = optim.Adam(new_model.parameters())
+
+        with patch.object(new_optimizer, 'load_state_dict', side_effect=RuntimeError("Invalid state")):
+            # Should print warning but not crash
+            epoch, loss = load_checkpoint(new_model, new_optimizer, str(checkpoint_path))
+            assert epoch == 1
+
+    def test_load_checkpoint_missing_optimizer_state(self, tmp_path, sample_model, capsys):
+        """Test warning when checkpoint doesn't contain optimizer state."""
+        checkpoint_path = tmp_path / 'model.pt'
+
+        checkpoint = {
+            'epoch': 5,
+            'model_state_dict': sample_model.state_dict(),
+            'loss': 0.1
+        }
+        torch.save(checkpoint, checkpoint_path)
+
+        # Load with optimizer
+        new_model = create_model()
+        optimizer = optim.Adam(new_model.parameters())
+
+        epoch, loss = load_checkpoint(new_model, optimizer, str(checkpoint_path))
+
+        captured = capsys.readouterr()
+        assert "Warning: Checkpoint doesn't contain optimizer state" in captured.out
+        assert epoch == 5
