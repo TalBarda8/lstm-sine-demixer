@@ -19,7 +19,13 @@ import numpy as np
 import torch
 import pytest
 
-from eval import load_data, predict, extract_frequency_data
+from eval import (
+    load_data,
+    predict,
+    extract_frequency_data,
+    plot_single_frequency,
+    plot_all_frequencies,
+)
 from model import create_model
 
 
@@ -296,7 +302,6 @@ class TestPlottingFunctions:
 
     def test_plot_single_frequency(self, tmp_path):
         """Test single frequency plotting."""
-        from eval import plot_single_frequency
         import numpy as np
 
         # Create test data
@@ -315,7 +320,6 @@ class TestPlottingFunctions:
 
     def test_plot_all_frequencies(self, tmp_path):
         """Test all frequencies plotting."""
-        from eval import plot_all_frequencies
         import numpy as np
 
         # Create test data for 4 frequencies
@@ -343,21 +347,18 @@ class TestErrorHandling:
 
     def test_load_data_invalid_split(self):
         """Test loading data with invalid split."""
-        from eval import load_data
 
         with pytest.raises(ValueError, match="split must be"):
             load_data('data/', split='invalid')
 
     def test_load_data_missing_file(self):
         """Test loading data with missing file."""
-        from eval import load_data
 
         with pytest.raises(FileNotFoundError):
             load_data('nonexistent_dir/', split='test')
 
     def test_load_data_corrupted_file(self, tmp_path):
         """Test loading corrupted data file."""
-        from eval import load_data
 
         # Create a corrupted file
         bad_file = tmp_path / "test.npz"

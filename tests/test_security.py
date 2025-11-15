@@ -12,6 +12,14 @@ from pathlib import Path
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
+# Add project root to path for security_check module
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+# Import main functions from scripts
+from train import main as train_main
+from data import main as data_main
+from eval import main as eval_main
+import security_check
 
 
 class TestInputValidation:
@@ -19,8 +27,6 @@ class TestInputValidation:
 
     def test_negative_epochs_rejected(self, capsys):
         """Test that negative epochs are rejected in training."""
-        # Import here to avoid module-level imports
-        from train import main as train_main
 
         # Mock sys.argv
         original_argv = sys.argv
@@ -37,7 +43,6 @@ class TestInputValidation:
 
     def test_excessive_epochs_rejected(self, capsys):
         """Test that excessive epochs are rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -53,7 +58,6 @@ class TestInputValidation:
 
     def test_negative_batch_size_rejected(self, capsys):
         """Test that negative batch size is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -69,7 +73,6 @@ class TestInputValidation:
 
     def test_negative_hidden_size_rejected(self, capsys):
         """Test that negative hidden size is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -85,7 +88,6 @@ class TestInputValidation:
 
     def test_excessive_hidden_size_rejected(self, capsys):
         """Test that excessive hidden size is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -101,7 +103,6 @@ class TestInputValidation:
 
     def test_negative_learning_rate_rejected(self, capsys):
         """Test that negative learning rate is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -117,7 +118,6 @@ class TestInputValidation:
 
     def test_negative_weight_decay_rejected(self, capsys):
         """Test that negative weight decay is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -133,7 +133,6 @@ class TestInputValidation:
 
     def test_excessive_weight_decay_rejected(self, capsys):
         """Test that excessive weight decay is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -149,7 +148,6 @@ class TestInputValidation:
 
     def test_negative_seed_rejected(self, capsys):
         """Test that negative seed is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -165,7 +163,6 @@ class TestInputValidation:
 
     def test_negative_num_workers_rejected(self, capsys):
         """Test that negative num_workers is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -181,7 +178,6 @@ class TestInputValidation:
 
     def test_excessive_num_workers_rejected(self, capsys):
         """Test that excessive num_workers is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -197,7 +193,6 @@ class TestInputValidation:
 
     def test_invalid_gpu_option_rejected(self, capsys):
         """Test that invalid GPU option is rejected."""
-        from train import main as train_main
 
         original_argv = sys.argv
         try:
@@ -217,7 +212,6 @@ class TestDataValidation:
 
     def test_negative_sampling_rate_rejected(self, capsys):
         """Test that negative sampling rate is rejected."""
-        from data import main as data_main
 
         original_argv = sys.argv
         try:
@@ -233,7 +227,6 @@ class TestDataValidation:
 
     def test_excessive_sampling_rate_rejected(self, capsys):
         """Test that excessive sampling rate is rejected."""
-        from data import main as data_main
 
         original_argv = sys.argv
         try:
@@ -249,7 +242,6 @@ class TestDataValidation:
 
     def test_negative_duration_rejected(self, capsys):
         """Test that negative duration is rejected."""
-        from data import main as data_main
 
         original_argv = sys.argv
         try:
@@ -265,7 +257,6 @@ class TestDataValidation:
 
     def test_excessive_duration_rejected(self, capsys):
         """Test that excessive duration is rejected."""
-        from data import main as data_main
 
         original_argv = sys.argv
         try:
@@ -281,7 +272,6 @@ class TestDataValidation:
 
     def test_negative_train_samples_rejected(self, capsys):
         """Test that negative train samples is rejected."""
-        from data import main as data_main
 
         original_argv = sys.argv
         try:
@@ -297,7 +287,6 @@ class TestDataValidation:
 
     def test_excessive_train_samples_rejected(self, capsys):
         """Test that excessive train samples is rejected."""
-        from data import main as data_main
 
         original_argv = sys.argv
         try:
@@ -313,7 +302,6 @@ class TestDataValidation:
 
     def test_negative_seed_rejected(self, capsys):
         """Test that negative seed is rejected."""
-        from data import main as data_main
 
         original_argv = sys.argv
         try:
@@ -333,7 +321,6 @@ class TestEvalValidation:
 
     def test_negative_hidden_size_rejected(self, capsys):
         """Test that negative hidden size is rejected in eval."""
-        from eval import main as eval_main
 
         original_argv = sys.argv
         try:
@@ -349,7 +336,6 @@ class TestEvalValidation:
 
     def test_excessive_hidden_size_rejected(self, capsys):
         """Test that excessive hidden size is rejected in eval."""
-        from eval import main as eval_main
 
         original_argv = sys.argv
         try:
@@ -365,7 +351,6 @@ class TestEvalValidation:
 
     def test_negative_plot_samples_rejected(self, capsys):
         """Test that negative plot samples is rejected."""
-        from eval import main as eval_main
 
         original_argv = sys.argv
         try:
@@ -381,7 +366,6 @@ class TestEvalValidation:
 
     def test_excessive_plot_samples_rejected(self, capsys):
         """Test that excessive plot samples is rejected."""
-        from eval import main as eval_main
 
         original_argv = sys.argv
         try:
@@ -397,7 +381,6 @@ class TestEvalValidation:
 
     def test_nonexistent_checkpoint_rejected(self, capsys):
         """Test that nonexistent checkpoint is rejected."""
-        from eval import main as eval_main
 
         original_argv = sys.argv
         try:
@@ -417,7 +400,6 @@ class TestEvalValidation:
 
     def test_invalid_gpu_option_rejected(self, capsys):
         """Test that invalid GPU option is rejected in eval."""
-        from eval import main as eval_main
 
         original_argv = sys.argv
         try:
