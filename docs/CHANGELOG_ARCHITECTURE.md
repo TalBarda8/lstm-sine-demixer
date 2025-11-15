@@ -6,6 +6,43 @@
 
 ---
 
+## Table of Contents
+
+- [Summary](#summary)
+- [What Was Added](#what-was-added)
+  - [New File Created](#new-file-created)
+- [Document Structure](#document-structure)
+  - [Section 1: System Overview](#section-1-system-overview)
+  - [Section 2: Context Diagram](#section-2-context-diagram)
+  - [Section 3: Container Diagram](#section-3-container-diagram)
+  - [Section 4: Component Interactions](#section-4-component-interactions)
+  - [Section 5: Data Flow](#section-5-data-flow)
+  - [Section 6: Deployment Architecture](#section-6-deployment-architecture)
+  - [Section 7: Architecture Decision Records (ADRs)](#section-7-architecture-decision-records-adrs)
+  - [Section 8: Technology Stack](#section-8-technology-stack)
+  - [Section 9: Quality Attributes](#section-9-quality-attributes)
+  - [Section 10: Constraints and Assumptions](#section-10-constraints-and-assumptions)
+  - [Appendix A: File Structure](#appendix-a-file-structure)
+  - [Appendix B: Key Algorithms](#appendix-b-key-algorithms)
+- [Sources Used](#sources-used)
+  - [Information Extracted From](#information-extracted-from)
+  - [New Content Created](#new-content-created)
+- [What Was NOT Changed](#what-was-not-changed)
+- [Diagrams Created (ASCII Format)](#diagrams-created-ascii-format)
+- [Key Architectural Insights Documented](#key-architectural-insights-documented)
+  - [Design Patterns](#design-patterns)
+  - [Critical Design Decisions](#critical-design-decisions)
+  - [Component Responsibilities](#component-responsibilities)
+  - [Data Flow Stages](#data-flow-stages)
+- [Verification Checklist](#verification-checklist)
+- [Benefits](#benefits)
+  - [For Development](#for-development)
+  - [For Maintenance](#for-maintenance)
+  - [For Academic Submission](#for-academic-submission)
+- [Next Steps](#next-steps)
+
+---
+
 ## Summary
 Created comprehensive Architecture Document covering system structure, component interactions, data flow, deployment, and architectural decisions.
 

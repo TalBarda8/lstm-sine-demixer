@@ -8,6 +8,59 @@ An LSTM-based system that extracts clean sine waves from noisy mixed signals. Gi
 
 ---
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Installation](#installation)
+  - [Prerequisites](#prerequisites)
+  - [Setup](#setup)
+- [Quick Start](#quick-start)
+  - [Step-by-Step Execution](#step-by-step-execution)
+- [Repository Structure](#repository-structure)
+  - [Key Files Description](#key-files-description)
+- [Example Output](#example-output)
+  - [Training Log](#training-log)
+  - [Evaluation Metrics](#evaluation-metrics)
+- [Dataset Details](#dataset-details)
+  - [Signal Generation Formula](#signal-generation-formula)
+  - [Input/Output Format](#inputoutput-format)
+- [Model Architecture](#model-architecture)
+  - [Key Design Decisions](#key-design-decisions)
+- [Training Details](#training-details)
+  - [Hyperparameters](#hyperparameters)
+  - [Loss Monitoring](#loss-monitoring)
+- [Evaluation and Visualization](#evaluation-and-visualization)
+  - [Metrics](#metrics)
+  - [Generated Plots](#generated-plots)
+- [Verification](#verification)
+  - [How to Confirm the Model Works](#how-to-confirm-the-model-works)
+- [Testing](#testing)
+  - [Running Tests](#running-tests)
+  - [Run Unit Tests](#run-unit-tests)
+  - [Test Coverage](#test-coverage)
+  - [Test Suite Organization](#test-suite-organization)
+  - [Key Test Coverage Areas](#key-test-coverage-areas)
+- [Risk Management](#risk-management)
+  - [Temporal Leakage Prevention](#temporal-leakage-prevention)
+  - [Overfitting Prevention](#overfitting-prevention)
+- [Expected Results](#expected-results)
+  - [Performance Targets](#performance-targets)
+  - [Quality Indicators](#quality-indicators)
+- [CLI Reference](#cli-reference)
+  - [data.py - Dataset Generation](#datapy---dataset-generation)
+  - [train.py - Model Training](#trainpy---model-training)
+  - [eval.py - Model Evaluation](#evalpy---model-evaluation)
+- [Documentation](#documentation)
+  - [Comprehensive Project Documentation](#comprehensive-project-documentation)
+  - [Architecture Highlights](#architecture-highlights)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
+- [Acknowledgments](#acknowledgments)
+
+---
+
 ## Overview
 
 This project implements an **LSTM neural network** that learns to **demix four sine waves** (1 Hz, 3 Hz, 5 Hz, 7 Hz) from a noisy mixed signal. The model isolates individual frequency components based on a one-hot encoded target frequency selector.

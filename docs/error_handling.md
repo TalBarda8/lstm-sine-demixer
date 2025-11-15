@@ -1,5 +1,29 @@
 # Error Handling Documentation
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Handled Error Cases](#handled-error-cases)
+  - [1. Data Generation Errors (`src/data.py`)](#1-data-generation-errors-srcdatapy)
+  - [2. Model Errors (`src/model.py`)](#2-model-errors-srcmodelpy)
+  - [3. Checkpoint Errors (`src/utils.py`)](#3-checkpoint-errors-srcutilspy)
+  - [4. Data Loading Errors (`src/train.py`, `src/eval.py`)](#4-data-loading-errors-srctrainpy-srcevalpy)
+  - [5. Training Errors (`src/train.py`)](#5-training-errors-srctrainpy)
+  - [6. Evaluation Errors (`src/eval.py`)](#6-evaluation-errors-srcevalpy)
+  - [7. Utility Function Errors (`src/utils.py`)](#7-utility-function-errors-srcutilspy)
+- [Error Categories Summary](#error-categories-summary)
+- [Testing Error Handling](#testing-error-handling)
+- [Best Practices](#best-practices)
+- [Error Handling Checklist](#error-handling-checklist)
+- [Recovery Procedures](#recovery-procedures)
+  - [If Data Generation Fails](#if-data-generation-fails)
+  - [If Training Fails](#if-training-fails)
+  - [If Evaluation Fails](#if-evaluation-fails)
+  - [If Checkpoint Loading Fails](#if-checkpoint-loading-fails)
+- [Additional Resources](#additional-resources)
+
+---
+
 ## Overview
 
 This document describes the error handling mechanisms implemented in the LSTM Sine Wave Demixer project. The system includes comprehensive validation, graceful error handling, and clear error messages to help users diagnose and fix issues.

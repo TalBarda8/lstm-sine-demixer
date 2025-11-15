@@ -6,6 +6,21 @@
 
 ---
 
+## Table of Contents
+
+- [Summary](#summary)
+- [What Was Added](#what-was-added)
+  - [New Files Created](#new-files-created)
+  - [PRD Structure Created](#prd-structure-created)
+- [Sources Used](#sources-used)
+  - [Information Extracted From](#information-extracted-from)
+  - [Information Inferred From](#information-inferred-from)
+- [What Was NOT Changed](#what-was-not-changed)
+- [Verification Checklist](#verification-checklist)
+- [Next Steps](#next-steps)
+
+---
+
 ## Summary
 Created comprehensive Product Requirements Document (PRD) for the LSTM Sine Wave Demixer project.
 
