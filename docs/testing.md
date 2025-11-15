@@ -6,19 +6,19 @@ This document provides comprehensive information about the test suite for the LS
 
 ## Test Coverage Summary
 
-The project achieves **94% test coverage** across all core modules, with a total of **143 passing tests**.
+The project achieves **96% test coverage** across all core modules, with a total of **257 passing tests**.
 
 ### Coverage by Module
 
 | Module | Statements | Missing | Coverage | Status |
 |--------|------------|---------|----------|--------|
 | `config_loader.py` | 73 | 1 | **99%** | ✅ Excellent |
-| `data.py` | 39 | 0 | **100%** | ✅ Perfect |
-| `model.py` | 23 | 0 | **100%** | ✅ Perfect |
-| `train.py` | 57 | 0 | **100%** | ✅ Perfect |
-| `eval.py` | 52 | 10 | **81%** | ✅ Good |
-| `utils.py` | 52 | 6 | **88%** | ✅ Excellent |
-| **TOTAL** | **296** | **17** | **94%** | ✅ **Excellent** |
+| `data.py` | 63 | 2 | **97%** | ✅ Excellent |
+| `eval.py` | 82 | 6 | **93%** | ✅ Excellent |
+| `model.py` | 50 | 2 | **96%** | ✅ Excellent |
+| `train.py` | 80 | 8 | **90%** | ✅ Excellent |
+| `utils.py` | 167 | 1 | **99%** | ✅ Excellent |
+| **TOTAL** | **515** | **20** | **96%** | ✅ **Excellent** |
 
 *Note: Coverage metrics exclude `__main__` blocks and matplotlib plotting code, focusing on core testable logic.*
 
@@ -427,7 +427,7 @@ jobs:
 
 ### Coverage Breakdown
 
-- **Statement Coverage**: 94% (283/296 statements)
+- **Statement Coverage**: 96% (495/515 statements)
 - **Branch Coverage**: Not measured (pytest-cov default is statement coverage)
 - **Function Coverage**: ~98% (all non-main functions covered)
 
@@ -435,9 +435,9 @@ jobs:
 
 | Test Type | Count | Percentage |
 |-----------|-------|------------|
-| Unit Tests | 130 | 91% |
-| Integration Tests | 13 | 9% |
-| **Total** | **143** | **100%** |
+| Unit Tests | 240 | 93% |
+| Integration Tests | 17 | 7% |
+| **Total** | **257** | **100%** |
 
 ### Test Assertions
 
@@ -508,9 +508,9 @@ Potential areas for additional testing:
 
 The test suite provides comprehensive coverage of the LSTM Sine Wave Demixer project with:
 
-- ✅ **94% code coverage** of testable logic
-- ✅ **143 passing tests** across 7 test files
-- ✅ **100% coverage** of core modules (data, model, train)
+- ✅ **96% code coverage** of testable logic
+- ✅ **257 passing tests** across 10 test files
+- ✅ **99% coverage** of utils.py with comprehensive mocking tests
 - ✅ **Extensive validation** of critical L=1 state reset behavior
 - ✅ **Integration tests** for complete workflows
 - ✅ **Edge case handling** for robustness
