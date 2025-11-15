@@ -6,6 +6,36 @@
 
 ---
 
+## Table of Contents
+
+- [Summary](#summary)
+- [What Was Changed](#what-was-changed)
+  - [Major Additions](#major-additions)
+- [Content Preserved](#content-preserved)
+  - [From Original README (kept and enhanced)](#from-original-readme-kept-and-enhanced)
+  - [Formatting Improvements](#formatting-improvements)
+- [New Sections Summary](#new-sections-summary)
+- [Key Improvements](#key-improvements)
+  - [User Experience](#user-experience)
+  - [Documentation Quality](#documentation-quality)
+  - [Academic Standards](#academic-standards)
+- [Statistics](#statistics)
+  - [Document Size](#document-size)
+  - [New Sections Added](#new-sections-added)
+  - [Links Added](#links-added)
+- [Structure Changes](#structure-changes)
+  - [Before (Original Sections)](#before-original-sections)
+  - [After (Enhanced Sections)](#after-enhanced-sections)
+- [Benefits](#benefits)
+  - [For Users](#for-users)
+  - [For Evaluators](#for-evaluators)
+  - [For Maintainers](#for-maintainers)
+- [Verification Checklist](#verification-checklist)
+- [What Was NOT Changed](#what-was-not-changed)
+- [Next Steps](#next-steps)
+
+---
+
 ## Summary
 Enhanced and restructured README.md to provide comprehensive user documentation following M.Sc. submission guidelines while preserving all existing useful content.
 

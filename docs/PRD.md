@@ -8,6 +8,53 @@
 
 ---
 
+## Table of Contents
+
+- [1. Project Goal and Background](#1-project-goal-and-background)
+  - [1.1 Purpose](#11-purpose)
+  - [1.2 Background](#12-background)
+  - [1.3 Core Challenge](#13-core-challenge)
+- [2. Functional Requirements](#2-functional-requirements)
+  - [2.1 Input Specifications](#21-input-specifications)
+  - [2.2 Output Specifications](#22-output-specifications)
+  - [2.3 Data Requirements](#23-data-requirements)
+  - [2.4 Model Architecture](#24-model-architecture)
+  - [2.5 Training Requirements](#25-training-requirements)
+  - [2.6 Evaluation Metrics](#26-evaluation-metrics)
+- [3. Non-Functional Requirements](#3-non-functional-requirements)
+  - [3.1 Reproducibility](#31-reproducibility)
+  - [3.2 Performance](#32-performance)
+  - [3.3 Maintainability](#33-maintainability)
+  - [3.4 Scalability](#34-scalability)
+  - [3.5 Compatibility](#35-compatibility)
+  - [3.6 Security](#36-security)
+- [4. User Stories / Use Cases](#4-user-stories--use-cases)
+  - [4.1 Primary Users](#41-primary-users)
+  - [4.2 User Stories](#42-user-stories)
+- [5. Acceptance Criteria](#5-acceptance-criteria)
+  - [5.1 Dataset Generation](#51-dataset-generation)
+  - [5.2 Model Architecture](#52-model-architecture)
+  - [5.3 Training Process](#53-training-process)
+  - [5.4 Performance Metrics](#54-performance-metrics)
+  - [5.5 Evaluation and Visualization](#55-evaluation-and-visualization)
+  - [5.6 Testing and Validation](#56-testing-and-validation)
+- [6. KPIs and Deliverables](#6-kpis-and-deliverables)
+  - [6.1 Key Performance Indicators (KPIs)](#61-key-performance-indicators-kpis)
+  - [6.2 Primary Deliverables](#62-primary-deliverables)
+  - [6.3 Success Criteria](#63-success-criteria)
+- [7. Out of Scope](#7-out-of-scope)
+  - [7.1 Intentionally Not Implemented](#71-intentionally-not-implemented)
+  - [7.2 Future Enhancements (Deferred)](#72-future-enhancements-deferred)
+- [8. References](#8-references)
+  - [8.1 Course Assignment](#81-course-assignment)
+  - [8.2 Technical References](#82-technical-references)
+  - [8.3 Software Engineering Guidelines](#83-software-engineering-guidelines)
+  - [8.4 Repository](#84-repository)
+- [9. Revision History](#9-revision-history)
+- [10. Approval and Sign-off](#10-approval-and-sign-off)
+
+---
+
 ## 1. Project Goal and Background
 
 ### 1.1 Purpose

@@ -5,6 +5,25 @@ All notable changes to the LSTM Sine Wave Demixer project are documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Table of Contents
+
+- [Version History](#version-history)
+  - [[1.0.0] - 2024-11-14 - Final Submission](#100---2024-11-14---final-submission)
+  - [[0.9.0] - 2024-11-14 - Security Enhancement](#090---2024-11-14---security-enhancement)
+  - [[0.8.0] - 2024-11-14 - Performance Optimization](#080---2024-11-14---performance-optimization)
+  - [[0.7.0] - 2024-11-12 - Quality Assurance](#070---2024-11-12---quality-assurance)
+  - [[0.6.0] - 2024-11-12 - Process Documentation](#060---2024-11-12---process-documentation)
+  - [[0.5.0] - 2024-11-12 - Enhanced Testing](#050---2024-11-12---enhanced-testing)
+  - [[0.4.0] - 2024-11-08 - Configuration Management](#040---2024-11-08---configuration-management)
+  - [[0.3.0] - 2024-11-08 - Documentation](#030---2024-11-08---documentation)
+  - [[0.2.0] - 2024-11-07 - Bug Fixes](#020---2024-11-07---bug-fixes)
+  - [[0.1.0] - 2024-11-07 - Initial Implementation](#010---2024-11-07---initial-implementation)
+- [Development Setup](#development-setup)
+- [Key Milestones](#key-milestones)
+- [Statistics](#statistics)
+- [References](#references)
+- [Notes](#notes)
+
 ---
 
 ## [1.0.0] - 2024-11-14 - Final Submission

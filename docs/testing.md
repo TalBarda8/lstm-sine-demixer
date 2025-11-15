@@ -1,5 +1,44 @@
 # Testing Documentation
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Test Coverage Summary](#test-coverage-summary)
+  - [Coverage by Module](#coverage-by-module)
+  - [Coverage Exclusions](#coverage-exclusions)
+- [Running Tests](#running-tests)
+  - [Basic Test Execution](#basic-test-execution)
+  - [Coverage Reports](#coverage-reports)
+  - [Test Options](#test-options)
+- [Test Suite Organization](#test-suite-organization)
+  - [Test Files](#test-files)
+- [Test Categories](#test-categories)
+  - [Unit Tests](#unit-tests)
+  - [Integration Tests](#integration-tests)
+- [Key Testing Patterns](#key-testing-patterns)
+  - [1. Reproducibility Testing](#1-reproducibility-testing)
+  - [2. Shape Validation](#2-shape-validation)
+  - [3. State Management Testing](#3-state-management-testing)
+  - [4. Edge Case Testing](#4-edge-case-testing)
+  - [5. Error Handling](#5-error-handling)
+- [Coverage Gaps](#coverage-gaps)
+  - [Minor Gaps (Acceptable)](#minor-gaps-acceptable)
+  - [No Gaps](#no-gaps)
+- [CI/CD Integration](#cicd-integration)
+  - [Coverage Report for CI](#coverage-report-for-ci)
+  - [Example GitHub Actions Workflow](#example-github-actions-workflow)
+- [Test Quality Metrics](#test-quality-metrics)
+  - [Coverage Breakdown](#coverage-breakdown)
+  - [Test Distribution](#test-distribution)
+  - [Test Assertions](#test-assertions)
+- [Best Practices Followed](#best-practices-followed)
+- [Running Specific Test Groups](#running-specific-test-groups)
+- [Debugging Failed Tests](#debugging-failed-tests)
+- [Future Improvements](#future-improvements)
+- [Summary](#summary)
+
+---
+
 ## Overview
 
 This document provides comprehensive information about the test suite for the LSTM Sine Wave Demixer project. The test suite ensures code quality, correctness, and maintainability through extensive unit and integration testing.
